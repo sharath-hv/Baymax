@@ -33,6 +33,20 @@
       }
       @media (prefers-reduced-motion: reduce) { button::after { transition: none } }
       nav li button[aria-current] { background: rgba(37,34,37,0.05) }
+      /* Demo tab: a new live BP reading pops in, its ring pulses, and the connection dot breathes */
+      .live-num { display: inline-block; animation: live-num .6s cubic-bezier(.2,.9,.3,1.2) }
+      @keyframes live-num { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
+      .live-ring { animation: live-ring 1.6s ease-out 3; transform-box: fill-box; transform-origin: center; opacity: 0 }
+      @keyframes live-ring { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(2.2); opacity: 0 } }
+      .live-dot { animation: live-dot 2s ease-in-out infinite }
+      @keyframes live-dot { 50% { opacity: .35 } }
+      @media (prefers-reduced-motion: reduce) { .live-num, .live-ring, .live-dot { animation: none } }
+      svg.live-narrow { display: none !important }
+      /* Care plan switches: a real checkbox underneath, so the keyboard ring shows on the switch */
+      .cp-switch { position: relative }
+      .cp-switch:has(input:focus-visible) .cp-track { outline: 3px solid #1d1d1f; outline-offset: 2px }
+      @media (prefers-reduced-motion: reduce) { .cp-track { transition: none !important } }
+      @media (max-width: 640px) { svg.live-wide { display: none !important } svg.live-narrow { display: block !important } }
 
       /* Layout: grey sidebar on the left, the work sits in a white rounded panel (ACKO partner-portal style) */
       .cl-shell { grid-template-columns: 288px minmax(0, 1fr); align-items: start }

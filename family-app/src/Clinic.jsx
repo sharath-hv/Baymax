@@ -88,6 +88,108 @@ function BPChart({ c, days }) {
   );
 }
 
+// Demo tab: one big BP graph, one column per day. Every check-in is its own pair of dots (systolic above,
+// diastolic below), in time order inside its day. A soft bar shows the day's spread; the line joins each day's average.
+// Today's column is wider and fills live as Baymax sends readings. Hover or tap a dot for its time and value.
+// Where everything sits for a given set of readings (columns, dot positions, each day's average and range).
+function bpLayout(d, W, f, last, L, R) {
+  const days = last ? d.days.slice(-(last + 1)) : d.days;
+  const wt = c => c.today ? Math.min(4, Math.max(2, 1 + c.rs.length * 0.4)) : 1;
+  const unit = (W - L - R) / days.reduce((a, c) => a + wt(c), 0);
+  let x0 = L;
+  return days.map(c => {
+    const w = wt(c) * unit, cx = x0 + w / 2, n = c.rs.length, spread = Math.min(w * 0.66, (n - 1) * 30 * f);
+    const xs = {}; c.rs.forEach((r, k) => { xs[r.id] = n === 1 ? cx : cx - spread / 2 + spread * k / (n - 1); });
+    const col = Object.assign({}, c, { x0, w, cx, xs, spread }); x0 += w; return col;
+  });
+}
+const NUMS = ['x0', 'w', 'cx', 'spread', 'sysAvg', 'diaAvg', 'sysLo', 'sysHi', 'diaLo', 'diaHi'];
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeBack = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+// When a new reading arrives the graph moves to its new shape instead of jumping: the Today column widens,
+// the other days slide over, the new dots drop into place, and the day's range and average line glide to their
+// new values. Then the newest dot pulses. With reduced motion it simply updates.
+function LiveBPChart({ d, W = 920, H = 340, f = 1, last = 0, className }) {
+  const [tip, setTip] = React.useState(null);
+  const L = 44 * f, R = 16, T = 34 * f, B = 34 * f, lo = 60, hi = 180;
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const target = bpLayout(d, W, f, last, L, R);
+  const sig = target[target.length - 1].rs.map(r => r.id).join('|');
+  const shown = React.useRef(target), from = React.useRef(target), raf = React.useRef(0), lastSig = React.useRef(sig), pending = React.useRef(false);
+  const [tState, setT] = React.useState(1);
+  let t = tState;
+  // New readings: remember the shape on screen right now as the starting point, and start this frame from it
+  if (sig !== lastSig.current) {
+    lastSig.current = sig;
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still) { from.current = shown.current; pending.current = true; t = 0; }
+  }
+  React.useEffect(() => {
+    if (!pending.current) return;
+    pending.current = false; setTip(null); cancelAnimationFrame(raf.current);
+    const start = performance.now(), dur = 900;
+    const step = now => { const k = Math.min(1, (now - start) / dur); setT(k); if (k < 1) raf.current = requestAnimationFrame(step); };
+    setT(0); raf.current = requestAnimationFrame(step);
+  }, [sig]);
+  React.useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
+  // Blend from the old shape to the new one
+  const e = easeOut(t), drop = easeBack(Math.min(1, t * 1.15));
+  const cols = target.map(c => {
+    const p = from.current.find(o => o.key === c.key);
+    if (!p || t >= 1) return Object.assign({}, c, { born: {} });
+    const m = Object.assign({}, c, { born: {} });
+    NUMS.forEach(k => { m[k] = lerp(p[k], c[k], e); });
+    m.xs = {}; c.rs.forEach(r => { if (r.id in p.xs) m.xs[r.id] = lerp(p.xs[r.id], c.xs[r.id], e); else { m.xs[r.id] = c.xs[r.id]; m.born[r.id] = true; } });
+    return m;
+  });
+  shown.current = t >= 1 ? target : cols;
+  const today = cols[cols.length - 1];
+  const avgLine = k => cols.map(c => `${c.cx},${y(c[k])}`).join(' ');
+  const band = (c, a, b, fill) => { const top = y(c[b]) - 7, h = Math.max(14, y(c[a]) - y(c[b]) + 14); return <rect x={c.cx - c.spread / 2 - 9} y={top} width={c.spread + 18} height={h} rx="7" fill={fill} />; };
+  const show = (c, r, x) => setTip({ x, y: y(r.sys), text: `${c.label}, ${r.t} · ${r.sys}/${r.dia}` });
+  const tw = tip ? tip.text.length * 6.4 * f + 20 : 0, tx = tip ? Math.min(W - R - tw, Math.max(L, tip.x - tw / 2)) : 0;
+  const newest = d.latestId ? today.rs.findIndex(r => r.id === d.latestId) : -1;
+  const flash = t < 1 ? 0.06 + 0.1 * (1 - e) : 0.06;
+  return (
+    <svg className={className} viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={d.aria} style={{ display: 'block' }} onMouseLeave={() => setTip(null)} onClick={ev => { if (ev.target === ev.currentTarget) setTip(null); }}>
+      <rect x={today.x0 + 2} y={T - 26 * f} width={today.w - 2} height={H - B - T + 26 * f} rx="10" fill={`rgba(59,91,140,${flash.toFixed(3)})`} />
+      <text x={today.x0 + 12} y={T - 10 * f} fontSize={12 * f} fontWeight="600" fill={LINE}>{today.w > 190 * f ? 'Today, live from Baymax' : 'Live'}</text>
+      {[80, 100, 120, 160].map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="rgba(37,34,37,0.06)" /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={12 * f} fill={AX}>{v}</text></g>)}
+      <line x1={L} x2={W - R} y1={y(140)} y2={y(140)} stroke={WARN} strokeOpacity="0.5" strokeDasharray="5 5" />
+      <text x={L - 8} y={y(140) + 4} textAnchor="end" fontSize={12 * f} fill={WARN}>140</text>
+      <line x1={L} x2={W - R} y1={y(90)} y2={y(90)} stroke={WARN} strokeOpacity="0.35" strokeDasharray="2 5" />
+      <text x={L - 8} y={y(90) + 4} textAnchor="end" fontSize={12 * f} fill={WARN}>90</text>
+      {cols.slice(1).map(c => <line key={'sep' + c.key} x1={c.x0} x2={c.x0} y1={T} y2={H - B} stroke="rgba(37,34,37,0.05)" />)}
+      {cols.map(c => (c.rs.length > 1 || c.spread > 0.5) && <g key={'b' + c.key}>{band(c, 'sysLo', 'sysHi', 'rgba(59,91,140,0.12)')}{band(c, 'diaLo', 'diaHi', 'rgba(37,34,37,0.07)')}</g>)}
+      <polyline points={avgLine('sysAvg')} fill="none" stroke={LINE} strokeWidth="2" strokeOpacity="0.55" strokeLinejoin="round" />
+      <polyline points={avgLine('diaAvg')} fill="none" stroke={LINE2} strokeWidth="2" strokeOpacity="0.55" strokeLinejoin="round" />
+      {cols.map(c => c.rs.map((r, k) => {
+        const x = c.xs[r.id], born = c.born[r.id], isNew = c.today && k === newest, rr = r.live ? 5 : 4;
+        // a new reading drops in from the top of the Today column and settles with a small bounce
+        const ys = born ? lerp(T, y(r.sys), drop) : y(r.sys), yd = born ? lerp(T, y(r.dia), drop) : y(r.dia), op = born ? Math.min(1, t * 4) : 1;
+        return (
+          <g key={r.id} opacity={op}>
+            {isNew && t >= 1 && <circle className="live-ring" cx={x} cy={ys} r="10" fill="none" stroke={r.sys >= 140 ? WARN_DOT : LINE} strokeWidth="2" />}
+            <circle cx={x} cy={ys} r={rr} fill={r.sys >= 140 ? WARN_DOT : LINE} stroke={CARD_BG} strokeWidth="1.5" />
+            <circle cx={x} cy={yd} r={rr} fill={r.dia >= 90 ? WARN_DOT : LINE2} stroke={CARD_BG} strokeWidth="1.5" />
+            <rect x={x - 9} y={ys - 10} width="18" height={Math.max(20, yd - ys + 20)} fill="transparent" style={{ cursor: 'pointer' }}
+              onMouseEnter={() => show(c, r, x)} onClick={() => show(c, r, x)} />
+          </g>
+        );
+      }))}
+      {newest >= 0 && (() => { const r = today.rs[newest], x = today.xs[r.id]; return <text opacity={t < 1 ? Math.max(0, (t - 0.6) / 0.4) : 1} x={Math.min(x, W - R - 4)} y={Math.min(...today.rs.map(o => y(o.sys))) - 16} textAnchor={x > W - R - 40 * f ? 'end' : 'middle'} fontSize={15 * f} fontWeight="600" fill="#1d1d1f">{r.sys}/{r.dia}</text>; })()}
+      {cols.map(c => <text key={'x' + c.key} x={c.cx} y={H - 10 * f} textAnchor="middle" fontSize={12 * f} fontWeight={c.today ? 600 : 400} fill={c.today ? '#1d1d1f' : AX}>{c.label}</text>)}
+      {tip && <g pointerEvents="none">
+        <rect x={tx} y={tip.y - 44 * f} width={tw} height={26 * f} rx="7" fill="#1d1d1f" />
+        <text x={tx + tw / 2} y={tip.y - 26.5 * f} textAnchor="middle" fontSize={12 * f} fill="#ffffff">{tip.text}</text>
+      </g>}
+    </svg>
+  );
+}
+
 function SleepChart({ c, days }) {
   const n = c.vals.length, bw = (W - PL - PR) / n, y = v => PT + (9 - v) / 9 * (H - PT - PB);
   return (
@@ -180,6 +282,37 @@ export default class Clinic extends ClinicLogic {
           {pt.questions.length > 2 && <button onClick={v.toggleQ} aria-expanded={v.qAll} style={sx(linkBtn + '; margin-top: 4px')}>{v.qAll ? 'Show fewer' : `${pt.questions.length - 2} more`}<Icon name="chevronDown" size={14} style={{ transform: v.qAll ? 'rotate(180deg)' : 'none' }} /></button>}
         </> })}
       </div>
+    );
+  }
+
+  // Demo tab: only the BP graph, filled live as Kamala answers Baymax's "What's your BP?"
+  Demo(v) {
+    const d = v.demo;
+    return (
+      <section aria-labelledby="h-demo" style={sx(`${card}; padding: 28px; display: flex; flex-direction: column; gap: 20px`)}>
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; justify-content: space-between')}>
+          <div style={sx('min-width: 0')}>
+            <h2 id="h-demo" style={sx(h2)}>Blood pressure, live</h2>
+            <p style={sx(`${meta}; font-size: 14px; margin: 6px 0 0; display: flex; align-items: center; gap: 8px`)}>
+              <span aria-hidden="true" className={d.online ? 'live-dot' : undefined} style={sx(`width: 8px; height: 8px; border-radius: 4px; background: ${d.online ? '#16a34a' : '#a1a1a6'}`)} />
+              <span>{d.status}</span>
+            </p>
+          </div>
+          {d.latest && (
+            <div style={sx('display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right')}>
+              <span key={d.latestId} className="live-num" style={sx(`font-size: 32px; font-weight: 600; line-height: 1.1; ${num}; color: #1d1d1f`)}>{d.latest.sys}/{d.latest.dia} <span style={sx('font-size: 15px; font-weight: 400; color: #6b6b70')}>mmHg</span></span>
+              <span style={sx(chip(d.latestTone[0], d.latestTone[1]))}>{d.latestJudge}</span>
+            </div>
+          )}
+        </div>
+        <p role="status" aria-live="polite" style={sx(`margin: 0; padding: 12px 16px; border-radius: 10px; background: rgba(37,34,37,0.042); font-size: 15px; line-height: 1.5; color: #1d1d1f`)}>{d.news}</p>
+        <LiveBPChart d={d} className="live-wide" />
+        <LiveBPChart d={d} className="live-narrow" W={360} H={320} f={1.25} last={3} />
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between')}>
+          <p aria-hidden="true" style={sx(meta + '; margin: 0; line-height: 1.6')}>Each dot: one check-in (<span style={sx(`color: ${LINE}`)}>systolic</span>, <span style={sx(`color: ${LINE2}`)}>diastolic</span>) · Line: the day's average · Shaded: the day's range · Dashed: 140 and 90 · Amber: above the line. Hover or tap a dot for its time.</p>
+          {d.count > 0 && <button onClick={d.clear} style={sx(linkBtn)}>Clear live readings</button>}
+        </div>
+      </section>
     );
   }
 
@@ -348,75 +481,158 @@ export default class Clinic extends ClinicLogic {
     );
   }
 
+  // Care plan: what Dr. Priya prescribed at the last consultation, in three sections (medicines, diet, exercise).
+  // Entries are read-only text; each has Edit (opens the form in a modal) and Delete (asks in a modal first).
+  // "Add …" opens the same form. A saved change goes straight to Baymax and the family app.
   Plan(v) {
-    const { pt } = v;
+    const { care } = v;
+    const section = card + '; padding: 24px; display: flex; flex-direction: column';
+    const iconBtn = c => btnRound + `; width: 44px; height: 44px; border-color: transparent; background: transparent; color: ${c}`;
+    const addLink = linkBtn + '; min-height: 44px; margin: 4px 0 -10px; font-size: 15px; font-weight: 500';
+    const head = (id, title, n) => <h3 id={id} style={sx('margin: 0 0 4px; font-size: 16px; font-weight: 600; color: #1d1d1f; display: flex; align-items: baseline; gap: 8px')}>{title}<span style={sx(meta + '; font-weight: 400; ' + num)}>{n}</span></h3>;
+    const actions = r => (
+      <span style={sx('flex: none; display: flex; gap: 4px; margin-right: -10px')}>
+        <button type="button" onClick={r.edit} aria-haspopup="dialog" aria-label={r.editLabel} style={sx(iconBtn('#48484a'))}><Icon name="edit" size={18} /></button>
+        <button type="button" onClick={r.ask} aria-haspopup="dialog" aria-label={r.delLabel} style={sx(iconBtn('#b91c1c'))}><Icon name="trash" size={18} /></button>
+      </span>
+    );
+    const row = (r, i, content) => (
+      <li key={r.id} style={sx(`display: flex; align-items: center; gap: 12px; padding: 12px 0; ${i ? 'border-top: 1px solid #ededef' : ''}`)}>
+        <div style={sx('flex: 1; min-width: 0')}>{content}</div>
+        {actions(r)}
+      </li>
+    );
+    const list = items => <ul style={sx('list-style: none; padding: 0; margin: 0')}>{items}</ul>;
+    const empty = t => <p style={sx(`${body}; margin: 8px 0 0; color: #6b6b70`)}>{t}</p>;
+    const msg = k => v.careMsg && v.careMsg.k === k && <p style={sx('margin: 12px 0 0; padding: 12px 16px; border-radius: 10px; background: rgba(37,34,37,0.042); color: #3a3a3c; font-size: 15px; line-height: 1.5')}>{v.careMsg.text}</p>;
+    const text = t => <p style={sx('margin: 0; font-size: 15px; line-height: 1.5; color: #1d1d1f')}>{t}</p>;
     return (
-      <div className="cl-two" style={sx('display: grid; gap: 20px')}>
-        <form onSubmit={e => { e.preventDefault(); v.send(); }} aria-labelledby="h-plan" style={sx(card + '; display: flex; flex-direction: column; gap: 16px')}>
-          <div style={sx(cardHead + '; margin-bottom: 4px')}><h3 id="h-plan" style={sx(cardTitle)}>New care plan for {pt.first}</h3></div>
-          <div className="cl-rx" style={sx('display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px')}>
-            <label style={sx(fieldLabel)}>Medicine<input value={v.rxName} onChange={v.setRx} style={sx(field)} /></label>
-            <label style={sx(fieldLabel)}>Dose<input value={v.rxDose} onChange={v.setDose} style={sx(field)} /></label>
-            <label style={sx(fieldLabel)}>Times<input value={v.rxTimes} onChange={v.setTimes} style={sx(field)} /></label>
-          </div>
-          <label style={sx(fieldLabel)}>Baymax asks about, twice a day
-            <textarea value={v.watch} onChange={v.setWatch} rows={3} style={sx('border-radius: 10px; border: 1px solid rgba(37,34,37,0.14); background: rgba(37,34,37,0.042); padding: 12px 14px; font-size: 15px; color: #1d1d1f; resize: vertical; line-height: 1.5')} />
-          </label>
-          <label style={sx(fieldLabel + '; max-width: 260px')}>Follow-up call<input value={v.follow} onChange={v.setFollow} style={sx(field)} /></label>
-          <div style={sx('display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px')}>
-            <button type="submit" className="cl-cta" style={sx(btnWhite)}>Send to Baymax and family</button>
-            <span style={sx(meta)}>Baymax adds the reminders. The family app shows the plan.</span>
-          </div>
-          <div role="status" style={sx('display: contents')}>
-            {v.sent && <p style={sx('margin: 0; padding: 14px 16px; border-radius: 16px; background: rgba(37,34,37,0.042); border: 0.5px solid rgba(37,34,37,0.084); color: #3a3a3c; font-size: 15px; line-height: 1.5')}>Sent. Baymax will remind {pt.first} about {v.rxName} at {v.rxTimes} and ask about your watch-list each morning and evening.</p>}
-          </div>
-        </form>
-        {this.Card({ id: 'h-current', title: 'Medicines in the plan', right: <span style={sx(meta)}>{v.planRows.length}</span>, children: <>
-          {v.planRows.length === 0 && <p style={sx(`${body}; margin: 0`)}>No medicines in the plan.</p>}
-          <ul style={sx('list-style: none; padding: 0; margin: 0')}>
-            {v.planRows.map((r, i) => (
-              <li key={r.id} style={sx(`padding: 12px 0; ${i ? rowLine : ''}`)}>
-                {r.editing ? (
-                  <form onSubmit={r.save} aria-label={`Edit ${r.name}`} style={sx('display: flex; flex-direction: column; gap: 12px')}>
-                    <label style={sx(fieldLabel)}>Medicine and dose<input autoFocus value={v.eName} onChange={v.setEName} style={sx(field)} /></label>
-                    <label style={sx(fieldLabel)}>Times<input value={v.eTime} onChange={v.setETime} style={sx(field)} /></label>
-                    <div style={sx('display: flex; gap: 8px')}>
-                      <button type="button" onClick={r.cancel} style={sx(btnGlass)}>Cancel</button>
-                      <button type="submit" className="cl-cta" style={sx(btnWhite + '; flex: 1')}>Save</button>
-                    </div>
-                  </form>
-                ) : (
-                  <div style={sx('display: flex; align-items: center; gap: 8px')}>
-                    <span style={sx('flex: 1; min-width: 0')}>
-                      <span style={sx('display: block; font-size: 15px; color: #1d1d1f')}>{r.name}</span>
-                      <span style={sx(`display: block; ${meta}; margin-top: 2px`)}>{r.time}</span>
-                    </span>
-                    <button onClick={r.edit} aria-label={`Edit ${r.name}, ${r.time}`} style={sx(btnRound + '; box-shadow: none; background: transparent; border-color: transparent')}><Icon name="edit" size={18} /></button>
-                    <button onClick={r.ask} aria-label={`Delete ${r.name}, ${r.time}`} style={sx(btnRound + '; box-shadow: none; background: transparent; border-color: transparent; color: #b91c1c')}><Icon name="trash" size={18} /></button>
-                  </div>
-                )}
-                {r.asking && (
-                  <div role="alertdialog" aria-label={`Remove ${r.name}?`} style={sx('margin-top: 12px; padding: 16px; border-radius: 16px; background: rgba(220,38,38,0.06); border: 0.5px solid rgba(220,38,38,0.18)')}>
-                    <p style={sx('margin: 0; font-size: 15px; color: #1d1d1f')}>Remove {r.name} at {r.time}?</p>
-                    <p style={sx(`${meta}; margin: 4px 0 12px; font-size: 15px`)}>Baymax stops this reminder straight away.</p>
-                    <div style={sx('display: flex; gap: 8px')}>
-                      <button autoFocus onClick={r.keep} style={sx(btnGlass)}>Keep</button>
-                      <button onClick={r.remove} style={sx(btnGlass + '; color: #b91c1c; border-color: rgba(220,38,38,0.262)')}><Icon name="trash" size={16} />Remove</button>
-                    </div>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div role="status" style={sx('display: contents')}>
-            {v.planMsg && <p style={sx('margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(37,34,37,0.042); border: 0.5px solid rgba(37,34,37,0.084); color: #3a3a3c; font-size: 15px; line-height: 1.5')}>{v.planMsg}</p>}
-          </div>
-        </> })}
+      <div style={sx('display: flex; flex-direction: column; gap: 16px; max-width: 960px')}>
+        <div style={sx('margin-bottom: 8px')}>
+          <h2 id="h-plan" style={sx(h2)}>Care plan</h2>
+          <p style={sx(`${meta}; font-size: 15px; margin: 6px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap`)}><Icon name="calendar" size={16} />{v.consultLine}</p>
+        </div>
+
+        <section aria-labelledby="h-cp-med" style={sx(section)}>
+          {head('h-cp-med', 'Medicines', care.meds.length)}
+          {care.meds.length === 0 ? empty('No medicines yet.') : list(care.meds.map((m, i) => row(m, i, <>
+            <p style={sx('margin: 0; font-size: 15px; font-weight: 500; color: #1d1d1f')}>{m.title}</p>
+            <p style={sx(meta + '; font-size: 14px; margin: 2px 0 0')}>{m.sub}</p>
+          </>)))}
+          <div><button type="button" id="cp-add-med" onClick={care.addMed} aria-haspopup="dialog" style={sx(addLink)}><Icon name="plus" size={18} />Add medicine</button></div>
+          <div role="status">{msg('med')}</div>
+        </section>
+
+        <section aria-labelledby="h-cp-diet" style={sx(section)}>
+          {head('h-cp-diet', 'Diet restrictions', care.diet.length)}
+          {care.diet.length === 0 ? empty('No diet restrictions yet.') : list(care.diet.map((d, i) => row(d, i, text(d.text))))}
+          <div><button type="button" id="cp-add-diet" onClick={care.addDiet} aria-haspopup="dialog" style={sx(addLink)}><Icon name="plus" size={18} />Add restriction</button></div>
+          <div role="status">{msg('diet')}</div>
+        </section>
+
+        <section aria-labelledby="h-cp-ex" style={sx(section)}>
+          {head('h-cp-ex', 'Exercise', care.ex.length)}
+          {care.ex.length === 0 ? empty('No exercise yet.') : list(care.ex.map((d, i) => row(d, i, text(d.text))))}
+          <div><button type="button" id="cp-add-ex" onClick={care.addEx} aria-haspopup="dialog" style={sx(addLink)}><Icon name="plus" size={18} />Add exercise</button></div>
+          <div role="status">{msg('ex')}</div>
+        </section>
       </div>
     );
   }
 
-  // Secondary details live here instead of on the page
+  // Shared modal frame (same look as the lab report modal): dimmed page, white card, closes on a click outside.
+  CareShell({ onClose, setBox, role = 'dialog', labelId, descId, width = 520, children }) {
+    return (
+      <div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={sx('position: fixed; inset: 0; z-index: 50; background: rgba(37,34,37,0.32); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px')}>
+        <div ref={setBox} role={role} aria-modal="true" aria-labelledby={labelId} aria-describedby={descId} className="cp-modal" style={sx(`width: min(${width}px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; border-radius: 24px; background: #ffffff; box-shadow: 0 24px 64px rgba(0,0,0,0.18)`)}>
+          {children}
+        </div>
+      </div>
+    );
+  }
+
+  // Add / edit an entry. Medicine: name, dose, days, when (switches) and food (radio). Diet and exercise: one text box.
+  CareModal(v) {
+    const m = v.careModal; if (!m) return null;
+    const lab = 'display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; color: #48484a';
+    const inp = field + '; min-height: 44px; width: 100%; box-sizing: border-box';
+    const legend = 'padding: 0; margin: 0 0 2px; font-size: 14px; color: #48484a';
+    return this.CareShell({ onClose: m.close, setBox: m.setBox, labelId: 'cp-m-title', children: (
+      <form onSubmit={m.save} noValidate>
+        <div style={sx('display: flex; align-items: center; gap: 16px; padding: 20px 20px 0 24px')}>
+          <h2 id="cp-m-title" style={sx(h2 + '; flex: 1')}>{m.title}</h2>
+          <button type="button" onClick={m.close} aria-label="Close" style={sx(btnRound + '; border-color: transparent')}><Icon name="close" size={20} /></button>
+        </div>
+        <div style={sx('padding: 20px 24px; display: flex; flex-direction: column; gap: 20px')}>
+          {m.isMed ? <>
+            <label style={sx(lab)}>Medicine name<input autoFocus value={m.f.name} onChange={m.setName} placeholder="e.g. Amlodipine" aria-invalid={/name/.test(m.err) || undefined} style={sx(inp)} /></label>
+            <div style={sx('display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px')}>
+              <label style={sx(lab)}>Dose<input value={m.f.dose} onChange={m.setDose} placeholder="e.g. 5 mg" style={sx(inp)} /></label>
+              <label style={sx(lab)}>Duration
+                <span style={sx('position: relative; display: block')}>
+                  <input value={m.f.days} onChange={m.setDays} inputMode="numeric" placeholder="30" aria-describedby="cp-m-days" style={sx(inp + '; padding-right: 52px; ' + num)} />
+                  <span id="cp-m-days" style={sx('position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; color: #6b6b70; pointer-events: none')}>days</span>
+                </span>
+              </label>
+            </div>
+            <fieldset style={sx('border: 0; padding: 0; margin: 0; min-width: 0')} aria-invalid={/time/.test(m.err) || undefined}>
+              <legend style={sx(legend)}>When to take</legend>
+              <div style={sx('display: flex; flex-wrap: wrap; column-gap: 24px')}>
+                {m.slots.map(t => (
+                  <label key={t.k} className="cp-switch" style={sx('display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: 15px; color: #1d1d1f')}>
+                    <input type="checkbox" role="switch" checked={t.on} onChange={t.toggle} style={sx('position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0')} />
+                    <span aria-hidden="true" className="cp-track" style={sx(`flex: none; width: 36px; height: 22px; border-radius: 11px; padding: 2px; box-sizing: border-box; display: flex; background: ${t.on ? '#1d1d1f' : '#d1d1d6'}; justify-content: ${t.on ? 'flex-end' : 'flex-start'}; transition: background .2s`)}>
+                      <span style={sx('width: 18px; height: 18px; border-radius: 9px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.2)')} />
+                    </span>
+                    {t.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset style={sx('border: 0; padding: 0; margin: 0; min-width: 0')}>
+              <legend style={sx(legend)}>Food</legend>
+              <div style={sx('display: flex; flex-wrap: wrap; column-gap: 24px')}>
+                {m.foods.map(t => (
+                  <label key={t.k} style={sx('display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: 15px; color: #1d1d1f')}>
+                    <input type="radio" name="cp-m-food" checked={t.on} onChange={t.pick} style={sx('width: 20px; height: 20px; margin: 0; accent-color: #1d1d1f; cursor: pointer')} />
+                    {t.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </> : (
+            <label style={sx(lab)}>{m.textLabel}
+              <textarea autoFocus value={m.f.text} onChange={m.setText} rows={3} placeholder={m.textPh} aria-invalid={!!m.err || undefined} style={sx('border-radius: 10px; border: 1px solid rgba(37,34,37,0.14); background: #ffffff; padding: 12px; font-size: 15px; color: #1d1d1f; resize: vertical; line-height: 1.5; width: 100%; box-sizing: border-box')} />
+            </label>
+          )}
+          <div role="alert" style={sx('display: contents')}>
+            {m.err && <p style={sx('margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #b45309')}><Icon name="alert" size={16} />{m.err}</p>}
+          </div>
+        </div>
+        <div style={sx('display: flex; justify-content: flex-end; padding: 0 24px 24px')}>
+          <button type="submit" className="cl-cta cp-m-save" style={sx(btnWhite)}>{m.saveLabel}</button>
+        </div>
+      </form>
+    ) });
+  }
+
+  // Delete confirmation. "Keep" is the safe default and has focus; Escape also keeps.
+  CareConfirm(v) {
+    const c = v.careConfirm; if (!c) return null;
+    return this.CareShell({ onClose: c.keep, setBox: c.setBox, role: 'alertdialog', labelId: 'cp-d-title', descId: 'cp-d-body', width: 440, children: (
+      <div style={sx('padding: 24px; display: flex; flex-direction: column; gap: 12px')}>
+        <span aria-hidden="true" style={sx('width: 44px; height: 44px; border-radius: 22px; background: rgba(220,38,38,0.08); color: #b91c1c; display: flex; align-items: center; justify-content: center')}><Icon name="trash" size={20} /></span>
+        <h2 id="cp-d-title" style={sx(h2)}>{c.title}</h2>
+        {c.quote && <p style={sx('margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(37,34,37,0.042); font-size: 15px; line-height: 1.5; color: #1d1d1f')}>{c.quote}</p>}
+        <p id="cp-d-body" style={sx(body + '; margin: 0')}>{c.body}</p>
+        <div className="cp-d-btns" style={sx('display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px')}>
+          <button type="button" autoFocus onClick={c.keep} style={sx(btnGlass)}>Keep</button>
+          <button type="button" onClick={c.remove} className="cl-cta" style={sx(btnWhite + '; background: #b91c1c')}>Delete</button>
+        </div>
+      </div>
+    ) });
+  }
+
   Labs(v) {
     const n = v.labs.length;
     return (
@@ -639,13 +855,12 @@ export default class Clinic extends ClinicLogic {
                     </div>
                   </div>
                   <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>
-                    <button onClick={v.callBuddy} aria-pressed={v.onBuddy} style={sx(btnGlass)}><Icon name="mobile" size={18} />{v.buddyLabel}</button>
                     <button onClick={v.callPhone} aria-pressed={v.onPhone} aria-label={v.onPhone ? undefined : `Call ${pt.first}`} className="cl-cta" style={sx(btnWhite)}><Icon name="phone" size={18} />{v.phoneLabel}</button>
                     {this.More(v)}
                   </div>
                 </div>
                 <div role="status" style={sx('display: contents')}>
-                  {v.calling && <p style={sx('margin: 0; padding: 12px 16px; border-radius: 10px; background: #ffffff; border: 1px solid #e8e8ea; color: #3a3a3c; font-size: 14px; line-height: 1.5')}>{v.onFamily ? `Calling ${v.famWho}.` : v.onEmergency ? `Calling ${v.emWho}, ${pt.first}'s emergency contact.` : v.onPhone ? `Calling ${pt.first}'s phone. If there's no answer, you can try through Baymax.` : `Baymax is announcing your call to ${pt.first}. A tap on Baymax's head answers it. If it drops, you'll be offered the phone.`}</p>}
+                  {v.calling && <p style={sx('margin: 0; padding: 12px 16px; border-radius: 10px; background: #ffffff; border: 1px solid #e8e8ea; color: #3a3a3c; font-size: 14px; line-height: 1.5')}>{v.onFamily ? `Calling ${v.famWho}.` : v.onEmergency ? `Calling ${v.emWho}, ${pt.first}'s emergency contact.` : v.onPhone ? `Calling ${pt.first}'s phone.` : `Baymax is announcing your call to ${pt.first}. A tap on Baymax's head answers it. If it drops, you'll be offered the phone.`}</p>}
                 </div>
               </section>
 
@@ -660,11 +875,14 @@ export default class Clinic extends ClinicLogic {
                 {v.isLog && this.Log(v)}
                 {v.isPlan && this.Plan(v)}
                 {v.isLabs && this.Labs(v)}
+                {v.isDemo && this.Demo(v)}
               </div>
             </main>
           </div>
         </div>
         {this.LabModal(v)}
+        {this.CareModal(v)}
+        {this.CareConfirm(v)}
       </div>
     );
   }

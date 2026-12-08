@@ -76,3 +76,24 @@ h1, h2, h3 { line-height: 1.25 }
 .sheet-card { animation: sheet-up .26s cubic-bezier(.2,.8,.2,1) both }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
 .sheet-x::before { content: ""; position: absolute; inset: -6px }
+
+/* ---------- Baymax 3D device (Home hero) ---------- */
+.bot-btn { --size: min(300px, 36dvh, 76vw); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none }
+.bot-btn:active { cursor: grabbing; transform: none; filter: none }
+.bot-canvas { position: absolute; inset: -22%; width: 144%; height: 144%; display: block; pointer-events: none; opacity: 0; transition: opacity .5s ease }
+.bot-btn[data-ready="true"] .bot-canvas { opacity: 1 }
+/* Light theme backdrop: a soft white spotlight with a faint aurora tint, so the black device sits in light */
+.bot-stage { display: none; position: absolute; inset: -14%; border-radius: 50%; pointer-events: none }
+[data-theme="light"] .bot-stage {
+  display: block;
+  background:
+    radial-gradient(closest-side, rgba(255,255,255,0) 58%, rgba(124,92,255,0.10) 70%, rgba(56,189,248,0.09) 80%, rgba(56,189,248,0) 100%),
+    radial-gradient(closest-side at 50% 44%, #ffffff 0%, rgba(255,255,255,0.96) 38%, rgba(240,246,253,0.75) 60%, rgba(240,246,253,0) 76%);
+}
+/* Grounded shadow: a wide soft pool plus a tighter contact core; it shrinks and fades as Baymax floats up */
+.bot-shadow { position: absolute; left: 18%; right: 18%; bottom: 3%; height: 12%; pointer-events: none; transform-origin: 50% 50%; will-change: transform, opacity }
+.bot-shadow::before, .bot-shadow::after { content: ""; position: absolute; border-radius: 50% }
+.bot-shadow::before { inset: 0; background: radial-gradient(closest-side, rgba(0,0,0,0.42), rgba(0,0,0,0)); filter: blur(6px) }
+.bot-shadow::after { left: 22%; right: 22%; top: 30%; bottom: 30%; background: radial-gradient(closest-side, rgba(0,0,0,0.55), rgba(0,0,0,0)); filter: blur(3px) }
+[data-theme="light"] .bot-shadow::before { background: radial-gradient(closest-side, rgba(30,36,60,0.28), rgba(30,36,60,0)) }
+[data-theme="light"] .bot-shadow::after { background: radial-gradient(closest-side, rgba(20,24,40,0.46), rgba(20,24,40,0)) }

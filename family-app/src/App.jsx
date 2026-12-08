@@ -4,7 +4,7 @@ import React from 'react';
 import BuddyLogic from './logic.js';
 import { sx } from './sx.js';
 import Icon from './icons/Icon.jsx';
-import Orb from './Orb.jsx';
+import Bot3D from './Bot3D.jsx';
 import DoctorPhoto from './DoctorPhoto.jsx';
 
 const FONT = "'Euclid Circular B', system-ui, sans-serif";
@@ -179,10 +179,10 @@ export default class App extends BuddyLogic {
       <main style={sx(`${page}; gap: 16px`)}>
         <section aria-label="Baymax" style={sx('display: flex; flex-direction: column; align-items: center; gap: 32px')}>
           <div style={sx('width: 100%; min-height: max(320px, calc(60dvh - 170px)); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 24px')}>
-            <Orb state={this.state.voice} calm={v.booked} onClick={v.hearNow} label="Hear Baymax read its update aloud" />
+            <Bot3D state={this.state.voice} calm={v.booked} onClick={v.greet} label={v.botLabel} />
             <div style={sx('width: 100%; text-align: center')}>
               <p aria-live="polite" style={sx(`${meta}; display: flex; align-items: center; justify-content: center; gap: 8px`)}><span aria-hidden="true" style={sx(`width: 8px; height: 8px; border-radius: 4px; background: ${v.voiceDot}`)} />{v.voiceLabel}</p>
-              <p style={sx(`font-family: ${FONT}; font-size: 22px; font-weight: 500; line-height: 1.35; margin-top: 8px`)}>{v.nowLine}</p>
+              <p aria-live="polite" style={sx(`font-family: ${FONT}; font-size: 22px; font-weight: 500; line-height: 1.35; margin-top: 8px`)}>{v.nowLine}</p>
             </div>
           </div>
           <div style={sx('width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 999px; background: var(--field-bg); border: 1px solid var(--field-bd)')}>

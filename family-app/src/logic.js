@@ -1,6 +1,7 @@
 // Baymax app behaviour and sample data, copied unchanged from design/buddy-2/App.dc.html
 // (only the class header and the import line differ). The screens are in App.jsx.
 import React from 'react';
+import { sendBp, parseBp } from './liveBp.js';
 
 // Times are stored as 24-hour "HH:MM" (so entries sort correctly) but shown and typed as "6:10 pm".
 export const to12 = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!m) return t || ''; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'am' : 'pm'); };
@@ -30,7 +31,7 @@ export default class BuddyLogic extends React.Component {
     const st0 = props.startTab || 'home';
     this.state = {
       tab: ['home', 'journal', 'insights'].includes(st0) ? st0 : 'home', talk: st0 === 'talk', device: st0 === 'device',
-      voice: 'idle', booked: false, sel: 'hot', day: 'mon', filter: 'all', range: 7, toast: '',
+      voice: 'idle', greet: false, booked: false, sel: 'hot', day: 'mon', filter: 'all', range: 7, toast: '',
       nb: 'ask', nbName: '', nbPhone: '', nbA: 'ask', input: '', qi: 0, logOpen: false, sheet: null, dVal: '', dTime: '', mic: true, vol: 70, theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
       routine: { chk: true, bp: true, sug: true, night: true, bed: true },
       msgs: [{ id: 1, me: false, text: props.role === 'amma' ? 'Hi Amma. You’re resting now. Ask me anything, or tell me something to log.' : 'Hi Karthik. Amma’s resting now. Ask me anything about her day, or tell me something to log.' }],
@@ -70,7 +71,7 @@ export default class BuddyLogic extends React.Component {
     if (this.chatEl && ps && ps.msgs.length !== this.state.msgs.length) this.chatEl.scrollTop = this.chatEl.scrollHeight;
     if (this.scrollEl && ps && ps.tab !== this.state.tab) this.scrollEl.scrollTop = 0;
   }
-  componentWillUnmount() { this.timers.forEach(clearTimeout); try { window.speechSynthesis.cancel(); } catch (e) {} }
+  componentWillUnmount() { try { this.rec && this.rec.abort(); } catch (e) {} this.timers.forEach(clearTimeout); clearTimeout(this.greetT); try { window.speechSynthesis.cancel(); } catch (e) {} }
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
   prime() { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {} }
   flash(t) { this.setState({ toast: t }); this.later(() => this.setState({ toast: '' }), 4000); }
@@ -89,7 +90,28 @@ export default class BuddyLogic extends React.Component {
     const s = q.toLowerCase(), D = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon'], SL = [7.2, 6.8, 7, 6.5, 6.2, 5, 5.5];
     const A = this.props.role === 'amma', y = (amma, fam) => A ? amma : fam;
     const bp = s.match(/(\d{2,3})\s*(?:\/|over)\s*(\d{2,3})/);
-    if (/log|add|note/.test(s) && (bp || /bp|pressure/.test(s))) { const v = bp ? bp[1] + '/' + bp[2] : '128/82'; this.addEntry({ kind: 'vital', title: 'BP', val: v, src: 'You, by voice' }); return { text: 'Done. I’ve logged BP ' + v + ' for 7:42\u00a0pm. ' + y('That’s inside your usual range.', 'That’s inside her usual range.'), isLogged: true, val: 'BP ' + v + ' mmHg', g: 'BP' }; }
+    // Clinic demo: Baymax asks for her BP; her answer is logged and sent live to Dr. Priya's BP graph (numbers only)
+    if (this.state.askBp) {
+      const r = parseBp(s);
+      if (!r && /\d/.test(s)) return { text: 'I didn’t catch both numbers. Could you say them again, like “128 over 82”?' };
+      this.setState({ askBp: false });
+    }
+    // (no numbers and no digits: she asked something else, so Baymax stops waiting and answers that instead)
+    const r = this.state.askBp && parseBp(s);
+    if (r) {
+      sendBp(r.sys, r.dia, A ? 'Kamala, by voice' : 'Karthik');
+      const v = r.sys + '/' + r.dia, high = r.sys >= 140 || r.dia >= 90;
+      this.addEntry({ kind: 'vital', title: 'BP', val: v, src: A ? 'You, by voice' : 'You', st: high ? 'watch' : 'ok' });
+      return { text: high
+        ? y('Thank you, Amma. ' + v + ' is a little higher than your usual. Sit and rest for five minutes, then we’ll check again. I’ve shared it with Dr. Priya.', v + ' is a little higher than her usual. I’ve shared it with Dr. Priya.')
+        : y('Thank you, Amma. ' + v + ' is inside your usual range. I’ve shared it with Dr. Priya.', v + ' is inside her usual range. I’ve shared it with Dr. Priya.'),
+        isLogged: true, val: 'BP ' + v + ' mmHg', g: 'BP' };
+    }
+    if (/(check|take|measure|what).*\b(bp|pressure)\b|\b(bp|pressure)\b.*(check|now)/.test(s) && !bp && !/log|add|note/.test(s)) {
+      this.setState({ askBp: true });
+      return { text: y('Let’s check it together, Amma. Put the cuff on and press start. When it beeps, what is your BP? Tell me the two numbers, like “128 over 82”.', 'Let’s check it. When the cuff beeps, what does it say? Tell me the two numbers, like “128 over 82”.') };
+    }
+    if (/log|add|note/.test(s) && (bp || /bp|pressure/.test(s))) { const v = bp ? bp[1] + '/' + bp[2] : '128/82'; this.addEntry({ kind: 'vital', title: 'BP', val: v, src: 'You, by voice' }); sendBp(+v.split('/')[0], +v.split('/')[1], A ? 'Kamala, by voice' : 'Karthik'); return { text: 'Done. I’ve logged BP ' + v + ' for 7:42\u00a0pm. ' + y('That’s inside your usual range.', 'That’s inside her usual range.'), isLogged: true, val: 'BP ' + v + ' mmHg', g: 'BP' }; }
     const num = s.match(/(\d{2,3})/);
     if (/log|add/.test(s) && /sugar/.test(s)) { const v = num ? num[1] : '120'; this.addEntry({ kind: 'vital', title: 'Sugar', val: v, src: 'You, by voice' }); return { text: y('Logged your sugar at ', 'Logged her sugar at ') + v + ' mg/dL. That’s in range.', isLogged: true, val: 'Sugar ' + v + ' mg/dL', g: 'mg' }; }
     if (/sleep|slept/.test(s)) return { text: y('You slept 5 h 30 m last night, your second short night in a row. Most of the week was close to 7 hours.', 'She slept 5 h 30 m last night, her second short night in a row. Most of the week was close to 7 hours.'), isBars: true, bars: SL.map((h, i) => ({ d: D[i], h: Math.round(h / 8 * 50) + 'px', c: h < 6 ? '#fbbf24' : 'var(--w-022)' })) };
@@ -105,7 +127,21 @@ export default class BuddyLogic extends React.Component {
     if (/how|today|doing|amma/.test(s)) return { text: y('Steady, but tired. You walked 25 minutes, took your tablets and felt warm this evening.', 'Steady, but tired. She walked 25 minutes, took her tablets and felt warm this evening.'), isRows: true, rows: [{ k: 'Sleep', v: '5 h 30 m', c: '#fbbf24' }, { k: 'Medicines', v: '3 of 3 today', c: '#4ade80' }, { k: 'Temperature', v: '37.7°C', c: '#fbbf24' }] };
     return { text: y('I can tell you about your sleep, tablets, temperature or mood. I can also log a reading, or call Karthik.', 'I can tell you about her sleep, tablets, temperature or mood. I can also log a reading for you.') };
   }
-  sugList() { return this.props.role === 'amma' ? ['How am I doing today?', 'How did I sleep?', 'Did I take my tablets?', 'Is my fever getting worse?', 'Log my BP 128/82', 'Call Karthik'] : ['How’s Amma today?', 'How did she sleep?', 'Did she take her tablets?', 'Is the fever getting worse?', 'Log BP 128/82', 'Book a doctor’s call']; }
+  sugList() { return this.props.role === 'amma' ? ['How am I doing today?', 'How did I sleep?', 'Did I take my tablets?', 'Is my fever getting worse?', 'Check my BP', 'Log my BP 128/82', 'Call Karthik'] : ['How’s Amma today?', 'How did she sleep?', 'Did she take her tablets?', 'Is the fever getting worse?', 'Log BP 128/82', 'Book a doctor’s call']; }
+  // Mic. While Baymax is waiting for her BP, it really listens (browser speech recognition, Indian English) so the
+  // demo works live. Only the recognised words are used; no audio is kept or sent. Otherwise the mic is simulated as before.
+  hear() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!this.state.askBp) return this.ask(undefined, true);
+    if (!SR) return this.ask('128 over 82', true);
+    try { this.rec && this.rec.abort(); } catch (e) {}
+    const r = new SR(); this.rec = r; r.lang = 'en-IN'; r.interimResults = false; r.maxAlternatives = 3;
+    let got = false;
+    r.onresult = e => { got = true; const alts = Array.from(e.results[0]).map(a => a.transcript); const t = alts.find(a => parseBp(a)) || alts[0] || ''; this.setState({ voice: 'idle' }, () => this.ask(t)); };
+    r.onerror = r.onend = () => { if (!got) { got = true; this.setState({ voice: 'idle' }); } };
+    this.setState({ talk: true, device: false, logOpen: false, voice: 'listening', speakingId: null, input: '' });
+    try { r.start(); } catch (e) { this.setState({ voice: 'idle' }); }
+  }
   // Replies arrive as text first. Voice input (mic) still shows a short listening step;
   // Baymax only reads a reply aloud when someone taps "Read aloud" under it.
   ask(q, byVoice) {
@@ -174,6 +210,7 @@ export default class BuddyLogic extends React.Component {
     const routine = RT.map(([k, t, what]) => { const on = !!s.routine[k]; return { t, what, pressed: on ? 'true' : 'false', track: on ? '#30d158' : 'var(--switch-off)', knob: '#ffffff', side: on ? 'flex-end' : 'flex-start', toggle: () => this.setState({ routine: Object.assign({}, s.routine, { [k]: !on }) }), state: on ? 'On' : 'Off' }; });
     const sh = s.sheet, ty = sh && sh.type ? TY[sh.type] : null, ed = sh && sh.mode === 'edit' ? s.entries.find(e => e.id === sh.id) : null;
     const TK = Object.keys(TY), logTypes = TK.map((k, i) => Object.assign({}, TY[k], { caps: TY[k].label.toUpperCase(), delay: ((TK.length - 1 - i) * 0.04).toFixed(2) + 's', pick: () => this.setState({ logOpen: false, sheet: { mode: 'add', type: k }, dVal: '', dTime: '7:42 pm' }) }));
+    const greetLine = y('Hi Amma, what are you looking for?', 'Hi Karthik, what are you looking for?');
     const nowLine = A ? (s.booked ? 'Rest well, Amma. Dr. Priya will call you through me at 7:30\u00a0pm.' : 'You’re resting now, Amma. You felt a little warm this evening, 37.7°C.') : (s.booked ? 'Amma’s resting. Dr. Priya will call her through me at 7:30\u00a0pm.' : 'Amma’s resting now. She felt a little warm this evening, 37.7°C.');
     const titles = { home: ['Mon 7 Dec · 7:42\u00a0pm', y('Evening, Amma', 'Evening, Karthik')], journal: [y('Your days', 'Amma’s days'), 'Journal'], insights: ['Trends and patterns', 'Insights'] }[s.tab];
     const copy = A ? {
@@ -198,12 +235,14 @@ export default class BuddyLogic extends React.Component {
       isHome: s.tab === 'home', isJournal: s.tab === 'journal', isInsights: s.tab === 'insights', tabs,
       pageSub: titles[0], pageTitle: titles[1], deviceAria: 'Baymax device: online, battery 82%. Open device settings',
       openDevice: () => this.setState({ device: true, logOpen: false }), closeDevice: () => this.setState({ device: false }), deviceOpen: s.device,
-      openTalk: () => this.setState({ talk: true }), closeTalk: () => { try { window.speechSynthesis.cancel(); } catch (e) {} this.timers.forEach(clearTimeout); this.setState({ talk: false, voice: 'idle', speakingId: null }); }, talkOpen: s.talk,
+      openTalk: () => this.setState({ talk: true }), closeTalk: () => { try { window.speechSynthesis.cancel(); this.rec && this.rec.abort(); } catch (e) {} this.setState({ askBp: false }); this.timers.forEach(clearTimeout); this.setState({ talk: false, voice: 'idle', speakingId: null }); }, talkOpen: s.talk,
       goInsights: () => this.setState({ tab: 'insights' }), goJournal: () => this.setState({ talk: false, tab: 'journal', day: 'mon', filter: 'all' }),
       aura: s.booked ? 'radial-gradient(closest-side, rgba(103,232,249,0.30), rgba(103,232,249,0))' : 'radial-gradient(closest-side, rgba(251,191,36,0.32), rgba(251,191,36,0))',
       eW: EY[0], eH: EY[1], eR: EY[2], eY: EY[3],
-      voiceDot: s.voice === 'speaking' ? '#67e8f9' : '#ffd23f', voiceLabel: s.voice === 'speaking' ? 'Baymax is speaking' : 'Baymax’s update · just now',
-      nowLine, hearNow: () => { this.prime(); this.say(nowLine); }, micHome: () => this.ask(undefined, true),
+      voiceDot: s.voice === 'speaking' ? '#67e8f9' : '#ffd23f', voiceLabel: s.voice === 'speaking' ? 'Baymax is speaking' : s.greet ? 'Baymax · ask me below' : 'Baymax’s update · just now',
+      // Tap Baymax: it greets whoever is using the app and asks what they need, as text only (no voice). The question shows in place of the update, then the update returns.
+      nowLine: s.greet ? greetLine : nowLine, botLabel: 'Say hi to Baymax',
+      greet: () => { clearTimeout(this.greetT); this.setState({ greet: true }); this.greetT = setTimeout(() => this.setState({ greet: false }), 9000); }, micHome: () => this.hear(),
       booked: s.booked, notBooked: !s.booked,
       actTag: s.booked ? 'Booked' : 'Something to watch',
       actTitle: A ? (s.booked ? 'Dr. Priya calls you at 7:30\u00a0pm' : 'You have a mild fever, 37.7°C') : (s.booked ? 'Dr. Priya calls Amma at 7:30\u00a0pm' : 'Amma has a mild fever, 37.7°C'),
@@ -219,7 +258,7 @@ export default class BuddyLogic extends React.Component {
       faceGlow: s.voice === 'listening' ? 'rgba(103,232,249,0.55)' : s.voice === 'speaking' ? 'rgba(255,210,63,0.32)' : 'rgba(255,210,63,0.18)',
       talkTitle: { idle: y('Ask me anything', 'Ask me about Amma'), listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking' }[s.voice],
       waveBars, msgs, sugs, input: s.input,
-      setInput: e => this.setState({ input: e.target.value }), submit: e => { e.preventDefault(); this.ask(); }, mic: () => this.ask(undefined, true),
+      setInput: e => this.setState({ input: e.target.value }), submit: e => { e.preventDefault(); this.ask(); }, mic: () => this.hear(),
       dayTabs, filters, entries, noEntries: entries.length === 0, daySummary: SUM[s.day], dayName: (DAYS.find(d => d[0] === s.day) || DAYS[6])[3],
       showFab: !s.talk && !s.device,
       ranges, rangeWord: R === 7 ? 'weekly' : 'monthly', rangeDays: R === 7 ? '7 days' : '30 days', rStart: R === 7 ? 'Tue' : '8 Nov',
@@ -263,6 +302,7 @@ export default class BuddyLogic extends React.Component {
         if (sh.mode === 'edit') { this.setState(st => ({ entries: st.entries.map(x => x.id === sh.id ? Object.assign({}, x, { val: st.dVal, t: to24(st.dTime, x.t), src: 'Edited by you', edited: true }) : x), sheet: null })); return; }
         const v = (s.dVal || '').trim();
         this.addEntry({ kind: ty.kind, title: ty.kind === 'vital' ? ty.title : (v || ty.title), val: ty.kind === 'vital' ? (v ? v + (ty.unit === '°C' || ty.unit === '%' ? ty.unit : ty.unit === 'kg' ? ' kg' : '') : '—') : ty.kind === 'med' ? 'Taken' : ty.kind === 'sym' ? 'Watch' : 'Noted', t: to24(s.dTime, '19:42'), src: 'You', st: ty.kind === 'sym' ? 'watch' : 'ok' });
+        if (ty.title === 'BP') { const r = parseBp(v); if (r) sendBp(r.sys, r.dia, A ? 'Kamala' : 'Karthik'); }
         this.setState({ sheet: null, tab: 'journal', day: 'mon', filter: 'all' });
       }
     };

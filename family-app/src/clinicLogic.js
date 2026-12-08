@@ -1,6 +1,7 @@
 // Clinic portal behaviour and sample patients. The screen is in Clinic.jsx.
 // Kamala's numbers match the family app (37.7°C Mon 6:10 pm, 19 of 20 doses, call at 7:30 pm).
 import React from 'react';
+import { watchBp, clearBp } from './liveBp.js';
 
 const D = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon'];
 const FLAGS = ['Breathlessness', 'Chest pain', 'Confusion', 'Eating and fluids', 'Falls'];
@@ -117,6 +118,17 @@ const LABS = {
 
 // Status colours: [text, soft fill]. Calm by design: "ok" is plain grey, and only
 // "watch" (muted amber) and "urgent" (muted red) carry colour, so the eye lands on what matters.
+// What Dr. Priya prescribed at each patient's last consultation.
+// Medicines: [name, dose, days, [morning, afternoon, night], 'before' | 'after' food]. Diet and exercise: one line each.
+const CARE = {
+  fat: { med: [['Budesonide-formoterol inhaler', '2 puffs', 30, [1, 0, 1], 'after'], ['Montelukast', '10 mg', 30, [0, 0, 1], 'after']],
+    diet: ['Small, frequent meals instead of three big ones', 'Warm fluids, about 8 glasses a day'], ex: ['Pursed-lip breathing, 5 minutes, 3 times a day', 'Walk indoors, 10 minutes twice a day. Stop if breathless'] },
+  kam: { med: [['Amlodipine', '5 mg', 30, [1, 0, 0], 'after'], ['Metformin', '500 mg', 30, [0, 1, 1], 'after']],
+    diet: ['Salt under 5 g a day. Skip pickles, papads and appalam', 'One cup of rice per meal, with more vegetables and dal', 'No sugar in coffee. Fruit instead of sweets'], ex: ['Walk for 25 minutes every morning', 'Gentle stretches for 10 minutes in the evening'] },
+  ram: { med: [['Telmisartan', '40 mg', 30, [1, 0, 0], 'before']], diet: ['Salt under 5 g a day', 'Tea: no more than 2 cups a day'], ex: ['Walk for 30 minutes, 5 days a week'] },
+  jos: { med: [['Calcium', '500 mg', 60, [1, 0, 0], 'after'], ['Vitamin D3', '1000 IU', 60, [1, 0, 0], 'after']], diet: ['Milk or curd every day'], ex: ['Straight-leg raises, 10 on each leg, twice a day', 'Walk on flat ground for 15 minutes a day'] },
+  lak: { med: [], diet: [], ex: [] }
+};
 const TONE = { ok: ['#48484a', 'rgba(37,34,37,0.042)'], watch: ['#b45309', 'rgba(217,119,6,0.09)'], urgent: ['#b91c1c', 'rgba(220,38,38,0.09)'] };
 const hm = h => `${Math.floor(h)} h${Math.round((h % 1) * 60) ? ' ' + Math.round((h % 1) * 60) + ' m' : ''}`;
 // Days for the log filter: Tue 1 Dec … Mon 7 Dec
@@ -136,12 +148,22 @@ const sign = (x, dp = 1) => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).t
 export default class ClinicLogic extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { sel: 'kam', tab: 'ins', range: 7, logDay: 'all', logType: 'all', plans: {}, editing: null, eName: '', eTime: '', delAsk: null, planMsg: '', more: false, ev: false, about: false, qAll: false, flagsAll: false, calling: false, lab: null, dismissed: {}, sent: false, rxName: 'Paracetamol', rxDose: '500 mg', rxTimes: '8 am, 8 pm', watch: 'Temperature, fluids, breathlessness, confusion', follow: 'Wed 9 Dec, 11 am' };
+    this.state = { sel: 'kam', tab: 'ins', range: 7, logDay: 'all', logType: 'all', care: {}, careEdit: null, careMsg: '', askDel: null, more: false, ev: false, about: false, qAll: false, flagsAll: false, calling: false, lab: null, dismissed: {}, live: [], liveOn: false };
   }
   // Close the "More" menu on a click outside it or on Escape
   componentDidMount() {
     this.onDoc = e => { if (this.state.more && this.moreRef && !this.moreRef.contains(e.target)) this.setState({ more: false }); };
     this.onKey = e => {
+      // Care plan modals (edit form or delete confirmation): Escape closes, Tab stays inside
+      const careOpen = this.state.careEdit || this.state.askDel;
+      if (careOpen && e.key === 'Escape') { this.setState({ careEdit: null, askDel: null }); return; }
+      if (careOpen && e.key === 'Tab' && this.careBox) {
+        const f = [...this.careBox.querySelectorAll('button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled);
+        const a = f[0], b = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); }
+        else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
+        return;
+      }
       if (this.state.lab && e.key === 'Escape') { this.setState({ lab: null }); return; }
       if (this.state.lab && e.key === 'Tab' && this.labBox) {
         const f = this.labBox.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])');
@@ -153,13 +175,19 @@ export default class ClinicLogic extends React.Component {
       if (e.key === 'Escape' && this.state.more) { this.setState({ more: false }); this.moreBtn && this.moreBtn.focus(); } };
     document.addEventListener('mousedown', this.onDoc);
     document.addEventListener('keydown', this.onKey);
+    // Demo tab: readings Kamala gives Baymax arrive here as they happen
+    this.stopLive = watchBp((live, liveOn) => this.setState({ live, liveOn }));
   }
   // The report opens as a modal: move focus into it, keep the page still behind it, and put focus back on close
   componentDidUpdate(_, prev) {
     if (!prev.lab && this.state.lab) { document.body.style.overflow = 'hidden'; this.labClose && this.labClose.focus(); }
     if (prev.lab && !this.state.lab) { document.body.style.overflow = ''; this.labOpener && this.labOpener.focus(); }
+    // Care plan modals: keep the page still behind them, and put focus back where they were opened from
+    const was = prev.careEdit || prev.askDel, now = this.state.careEdit || this.state.askDel;
+    if (!was && now) document.body.style.overflow = 'hidden';
+    if (was && !now) { document.body.style.overflow = ''; if (this.careOpener && document.contains(this.careOpener)) this.careOpener.focus(); }
   }
-  componentWillUnmount() { document.body.style.overflow = ''; document.removeEventListener('mousedown', this.onDoc); document.removeEventListener('keydown', this.onKey); }
+  componentWillUnmount() { this.stopLive && this.stopLive(); document.body.style.overflow = ''; document.removeEventListener('mousedown', this.onDoc); document.removeEventListener('keydown', this.onKey); }
   renderVals() {
     const s = this.state;
     const SEV = [['#8a8a8f', '#6b6b70', 'rgba(37,34,37,0.042)'], ['#8a8a8f', '#6b6b70', 'rgba(37,34,37,0.042)'], ['#d97706', '#b45309', 'rgba(217,119,6,0.09)'], ['#dc2626', '#b91c1c', 'rgba(220,38,38,0.09)']];
@@ -258,20 +286,116 @@ export default class ClinicLogic extends React.Component {
     });
     pt.evidence = log;
 
-    const plan = s.plans[p.id] || (p.rx ? p.rx.map((r, i) => ({ id: p.id + i, name: r[0], time: r[1] })) : []);
-    const setPlan = (list, msg) => this.setState({ plans: Object.assign({}, s.plans, { [p.id]: list }), editing: null, delAsk: null, planMsg: msg });
-    const fam = p.family.split(' ')[0];
-    const planRows = plan.map(r => ({
-      id: r.id, name: r.name, time: r.time,
-      editing: s.editing === r.id, asking: s.delAsk === r.id,
-      edit: () => this.setState({ editing: r.id, eName: r.name, eTime: r.time, delAsk: null, planMsg: '' }),
-      ask: () => this.setState({ delAsk: r.id, editing: null, planMsg: '' }),
-      keep: () => this.setState({ delAsk: null }),
-      remove: () => setPlan(plan.filter(x => x.id !== r.id), `Removed ${r.name}. Baymax stops the reminder, and ${fam}'s app shows the change.`),
-      save: e => { e.preventDefault(); if (!s.eName.trim()) return; setPlan(plan.map(x => x.id === r.id ? Object.assign({}, x, { name: s.eName.trim(), time: s.eTime.trim() }) : x), `Saved. Baymax now reminds ${p.name.split(' ')[0]} about ${s.eName.trim()} at ${s.eTime.trim()}.`); },
-      cancel: () => this.setState({ editing: null })
-    }));
-    const TB = [['ins', 'Overview'], ['log', 'Log'], ['plan', 'Care plan'], ['labs', 'Lab reports']];
+    // Care plan: what was prescribed at the last consultation, in three sections, shown as read-only entries.
+    // Each entry has Edit (opens a form in a modal) and Delete (asks in a modal first). Adding also opens the form.
+    // A saved change goes straight to Baymax (reminders) and the family app.
+    const fam = p.family.split(' ')[0], fn = p.name.split(' ')[0];
+    const SLOTS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['night', 'Night']];
+    const C = CARE[p.id] || { med: [], diet: [], ex: [] };
+    const plan = s.care[p.id] || {
+      med: C.med.map((m, i) => ({ id: 'm' + i, name: m[0], dose: m[1], days: String(m[2]), morning: !!m[3][0], afternoon: !!m[3][1], night: !!m[3][2], food: m[4] })),
+      diet: C.diet.map((t, i) => ({ id: 'd' + i, text: t })), ex: C.ex.map((t, i) => ({ id: 'e' + i, text: t })) };
+    const setPlan = (next, text, focusId, k) => {
+      this.setState({ care: Object.assign({}, s.care, { [p.id]: next }), careMsg: { id: p.id, k, text }, askDel: null, careEdit: null });
+      if (focusId) setTimeout(() => { const b = document.getElementById(focusId); b && b.focus(); }, 0);
+    };
+    const when = m => SLOTS.filter(([k]) => m[k]).map(([, l]) => l).join(', ');
+    const medTitle = m => `${m.name} ${m.dose}`.trim();
+    const NOUN = { med: 'medicine', diet: 'diet restriction', ex: 'exercise' };
+    const open = (kind, row) => e => {
+      this.careOpener = e && e.currentTarget;
+      const f = row ? Object.assign({}, row) : kind === 'med' ? { name: '', dose: '', days: '', morning: false, afternoon: false, night: false, food: 'after' } : { text: '' };
+      this.setState({ careEdit: { kind, id: row ? row.id : null, f, err: '' }, askDel: null, careMsg: '' });
+    };
+    const entry = (k, row, label) => ({
+      editLabel: `Edit ${label}`, delLabel: `Delete ${label}`,
+      edit: open(k, row),
+      ask: e => { this.careOpener = e && e.currentTarget; this.setState({ askDel: { k, id: row.id, label }, careEdit: null, careMsg: '' }); }
+    });
+    const care = {
+      meds: plan.med.map(m => Object.assign({ id: m.id, title: medTitle(m),
+        sub: [when(m) || 'No time set', m.food === 'before' ? 'Before food' : 'After food', m.days ? `${m.days} days` : ''].filter(Boolean).join(' · ') }, entry('med', m, medTitle(m)))),
+      diet: plan.diet.map(d => Object.assign({ id: d.id, text: d.text }, entry('diet', d, d.text))),
+      ex: plan.ex.map(d => Object.assign({ id: d.id, text: d.text }, entry('ex', d, d.text))),
+      addMed: open('med'), addDiet: open('diet'), addEx: open('ex')
+    };
+    // Delete confirmation modal: "Keep" is the safe default and gets focus; Escape also keeps
+    const dq = s.askDel;
+    const careConfirm = dq ? {
+      title: dq.k === 'med' ? `Delete ${dq.label}?` : `Delete this ${NOUN[dq.k]}?`,
+      quote: dq.k === 'med' ? '' : dq.label,
+      body: dq.k === 'med' ? `Baymax stops reminding ${fn} about it, and it comes off ${fam}'s app.` : `It comes off ${fn}'s plan and ${fam}'s app.`,
+      keep: () => this.setState({ askDel: null }),
+      remove: () => setPlan(Object.assign({}, plan, { [dq.k]: plan[dq.k].filter(x => x.id !== dq.id) }),
+        dq.k === 'med' ? `Deleted ${dq.label}. Baymax has stopped this reminder.` : `Deleted from ${fn}'s plan.`, `cp-add-${dq.k}`, dq.k),
+      setBox: el => { this.careBox = el; }
+    } : null;
+    // Add / edit modal
+    const ed = s.careEdit;
+    let careModal = null;
+    if (ed) {
+      const f = ed.f, setF = ch => this.setState({ careEdit: Object.assign({}, ed, { f: Object.assign({}, f, ch), err: '' }) });
+      careModal = {
+        kind: ed.kind, isMed: ed.kind === 'med', title: `${ed.id ? 'Edit' : 'Add'} ${NOUN[ed.kind]}`, f, err: ed.err,
+        saveLabel: ed.id ? 'Save changes' : `Add ${NOUN[ed.kind]}`,
+        textLabel: ed.kind === 'diet' ? 'Restriction' : 'Exercise',
+        textPh: ed.kind === 'diet' ? 'e.g. Salt under 5 g a day' : 'e.g. Walk for 25 minutes every morning',
+        setName: e => setF({ name: e.target.value }), setDose: e => setF({ dose: e.target.value }),
+        setDays: e => setF({ days: e.target.value.replace(/[^0-9]/g, '').slice(0, 3) }), setText: e => setF({ text: e.target.value }),
+        slots: SLOTS.map(([k, l]) => ({ k, label: l, on: !!f[k], toggle: () => setF({ [k]: !f[k] }) })),
+        foods: [['before', 'Before food'], ['after', 'After food']].map(([k, l]) => ({ k, label: l, on: f.food === k, pick: () => setF({ food: k }) })),
+        close: () => this.setState({ careEdit: null }),
+        setBox: el => { this.careBox = el; },
+        save: e => {
+          if (e && e.preventDefault) e.preventDefault();
+          const k = ed.kind;
+          const err = k === 'med' ? (!f.name.trim() ? 'Add the medicine name.' : !(f.morning || f.afternoon || f.night) ? 'Turn on at least one time: morning, afternoon or night.' : '')
+            : !f.text.trim() ? `Write the ${NOUN[k]}.` : '';
+          if (err) { this.setState({ careEdit: Object.assign({}, ed, { err }) }); return; }
+          const row = k === 'med' ? Object.assign({}, f, { name: f.name.trim(), dose: f.dose.trim() }) : Object.assign({}, f, { text: f.text.trim() });
+          const list = ed.id ? plan[k].map(x => x.id === ed.id ? Object.assign({}, row, { id: ed.id }) : x) : plan[k].concat([Object.assign({}, row, { id: k + Date.now() })]);
+          const msg = k === 'med'
+            ? `Saved. Baymax will remind ${fn} to take ${medTitle(row)}: ${when(row).toLowerCase()}, ${row.food === 'before' ? 'before' : 'after'} food. ${fam}'s app shows the change.`
+            : `Saved to ${fn}'s plan. ${fam}'s app shows the change.`;
+          setPlan(Object.assign({}, plan, { [k]: list }), msg, null, k);
+        }
+      };
+    }
+    // Demo tab: only for Kamala, whose Baymax is the live one in the demo
+    const hasDemo = p.id === 'kam' && !p.limited;
+    const TB = [['ins', 'Overview'], ['log', 'Log'], ['plan', 'Care plan'], ['labs', 'Lab reports']].concat(hasDemo ? [['demo', 'Demo']] : []);
+    const tab = s.tab === 'demo' && !hasDemo ? 'ins' : s.tab;
+    // Live BP, one column per day. Each check-in is its own reading inside its day; today's column gets every
+    // reading Baymax sends live. Earlier days: her cuff readings this week (some days once, some twice or three times).
+    let demo = null;
+    if (hasDemo) {
+      const fn = p.name.split(' ')[0];
+      const clock = t => { const d = new Date(t); const h = d.getHours(); return (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'am' : 'pm'); };
+      const TIMES = [['8:30 am', '7:10 pm'], ['8:30 am', '6:50 pm'], ['8:40 am'], ['8:30 am', '7:20 pm'], ['8:30 am', '1:15 pm', '7:00 pm'], ['8:30 am', '7:05 pm']];
+      const OFF = [[0, 0], [-6, -3], [3, 1]];
+      const past = D.slice(0, 6).map((d, i) => ({ key: d, label: d, today: false,
+        rs: TIMES[i].map((t, k) => ({ id: `h${i}-${k}`, t, sys: p.bp[i][0] + OFF[k][0], dia: p.bp[i][1] + OFF[k][1], live: false })) }));
+      const live = s.live.slice(-12).map(r => ({ id: r.id, t: clock(r.at), sys: r.sys, dia: r.dia, live: true }));
+      const today = { key: 'today', label: 'Today', today: true, rs: [{ id: 'm0', t: '8:30 am', sys: p.bp[6][0], dia: p.bp[6][1], live: false }].concat(live) };
+      const days = past.concat(today).map(d => {
+        const avg = k => Math.round(d.rs.reduce((a, r) => a + r[k], 0) / d.rs.length);
+        return Object.assign(d, { sysAvg: avg('sys'), diaAvg: avg('dia'),
+          sysLo: Math.min(...d.rs.map(r => r.sys)), sysHi: Math.max(...d.rs.map(r => r.sys)),
+          diaLo: Math.min(...d.rs.map(r => r.dia)), diaHi: Math.max(...d.rs.map(r => r.dia)) });
+      });
+      const latest = live[live.length - 1] || null;
+      const high = r => r.sys >= 140 || r.dia >= 90;
+      const judge = r => high(r) ? 'Above 140/90' : `In her usual range (about ${p.bpBase[0]}/${p.bpBase[1]})`;
+      const say = d => `${d.label}: ${d.rs.map(r => `${r.t} ${r.sys}/${r.dia}${r.live ? ' (live)' : ''}`).join(', ')}${d.rs.length > 1 ? `; average ${d.sysAvg}/${d.diaAvg}` : ''}`;
+      demo = {
+        days, latestId: latest ? latest.id : null, latest, count: s.live.length, online: s.liveOn,
+        status: s.liveOn ? `Connected to ${fn}'s Baymax` : 'Connecting to Baymax…',
+        news: latest ? `New reading: ${latest.sys}/${latest.dia} at ${latest.t}, from Baymax. ${judge(latest)}.` : `Waiting for ${fn} to tell Baymax her BP.`,
+        latestTone: latest && high(latest) ? TONE.watch : TONE.ok, latestJudge: latest ? judge(latest) : '',
+        aria: `Blood pressure, one column per day, every check-in shown. ${days.map(say).join('. ')}.`,
+        clear: () => { clearBp(); this.setState({ live: [] }); }
+      };
+    }
     // Lab reports: how many results sit outside range, and last time's value for the same test
     const labList = LABS[p.id] || [];
     const labs = labList.map((r, i) => {
@@ -284,8 +408,7 @@ export default class ClinicLogic extends React.Component {
         open: e => { this.labOpener = e.currentTarget; this.setState({ lab: r.id }); }
       });
     });
-    const tabs = TB.map(([k, l]) => ({ label: l, on: s.tab === k, pick: () => this.setState({ tab: k }) }));
-    const set = k => e => this.setState({ [k]: e.target.value, sent: false });
+    const tabs = TB.map(([k, l]) => ({ label: l, on: tab === k, pick: () => this.setState({ tab: k }) }));
     return {
       D, queue, kpis, pt, metrics, red, grid, ad, charts, since, tabs, take,
       redFlagged: red.filter(r => r.tone !== 'ok'), redClear: red.filter(r => r.tone === 'ok'),
@@ -295,7 +418,7 @@ export default class ClinicLogic extends React.Component {
       qAll: s.qAll, toggleQ: () => this.setState({ qAll: !s.qAll }),
       flagsAll: s.flagsAll, toggleFlags: () => this.setState({ flagsAll: !s.flagsAll }),
       setMoreRef: el => { this.moreRef = el; }, setMoreBtn: el => { this.moreBtn = el; },
-      isIns: s.tab === 'ins', isLog: s.tab === 'log', isPlan: s.tab === 'plan', isLabs: s.tab === 'labs',
+      isIns: tab === 'ins', isLog: tab === 'log', isPlan: tab === 'plan', isLabs: tab === 'labs', isDemo: tab === 'demo', demo,
       labs, labNone: p.limited ? `${p.name.split(' ')[0]} shares emergencies only, so lab reports aren't shared with the clinic.` : 'No lab reports yet.',
       labOpen: labs.find(r => r.id === s.lab) || null, closeLab: () => this.setState({ lab: null }),
       setLabBox: el => { this.labBox = el; }, setLabClose: el => { this.labClose = el; },
@@ -312,11 +435,7 @@ export default class ClinicLogic extends React.Component {
       goPlan: () => this.setState({ tab: 'plan', more: false }),
       dismissLabel: s.dismissed[p.id] ? 'Restore flag' : 'Dismiss flag',
       dismiss: () => this.setState({ more: false, dismissed: Object.assign({}, s.dismissed, { [p.id]: !s.dismissed[p.id] }) }),
-      rxName: s.rxName, rxDose: s.rxDose, rxTimes: s.rxTimes, watch: s.watch, follow: s.follow, sent: s.sent,
-      setRx: set('rxName'), setDose: set('rxDose'), setTimes: set('rxTimes'), setWatch: set('watch'), setFollow: set('follow'),
-      send: () => this.setState({ sent: true, planMsg: '', plans: Object.assign({}, s.plans, { [p.id]: plan.concat([{ id: p.id + Date.now(), name: `${s.rxName} ${s.rxDose}`.trim(), time: s.rxTimes }]) }) }),
-      planRows, planMsg: s.planMsg, eName: s.eName, eTime: s.eTime,
-      setEName: e => this.setState({ eName: e.target.value }), setETime: e => this.setState({ eTime: e.target.value }),
+      care, careModal, careConfirm, careMsg: s.careMsg && s.careMsg.id === p.id ? s.careMsg : null, consultLine: /^No /.test(p.lastConsult) ? 'No consultation yet. Add what you prescribe below.' : `Prescribed at the last consultation · ${p.lastConsult} · Dr. Priya Raman`,
       days, range: s.range,
       ranges: [7, 14, 30].map(n => ({ n, label: `${n} days`, on: s.range === n, pick: () => this.setState({ range: n }) })),
       logDay: s.logDay, logType: s.logType,
