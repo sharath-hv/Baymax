@@ -13,6 +13,16 @@ export const to24 = (str, fallback) => {
   return String(h).padStart(2, '0') + ':' + min;
 };
 
+// Light or dark look for the family app. Kept in this browser so it stays after a refresh.
+// Lower-cases a label for a sentence ("Log temperature") but keeps short forms like BP as they are.
+const lc = t => /^[A-Z0-9]{2,}\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);
+
+export function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('baymax-theme', t); } catch (e) { /* private mode: still works for this visit */ }
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'light' ? '#f2f6fa' : '#07080d';
+}
+
 export default class BuddyLogic extends React.Component {
   constructor(props) {
     super(props);
@@ -21,7 +31,7 @@ export default class BuddyLogic extends React.Component {
     this.state = {
       tab: ['home', 'journal', 'insights'].includes(st0) ? st0 : 'home', talk: st0 === 'talk', device: st0 === 'device',
       voice: 'idle', booked: false, sel: 'hot', day: 'mon', filter: 'all', range: 7, toast: '',
-      nb: 'ask', nbName: '', nbPhone: '', nbA: 'ask', input: '', qi: 0, logOpen: false, sheet: null, dVal: '', dTime: '', mic: true, vol: 70,
+      nb: 'ask', nbName: '', nbPhone: '', nbA: 'ask', input: '', qi: 0, logOpen: false, sheet: null, dVal: '', dTime: '', mic: true, vol: 70, theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
       routine: { chk: true, bp: true, sug: true, night: true, bed: true },
       msgs: [{ id: 1, me: false, text: props.role === 'amma' ? 'Hi Amma. You’re resting now. Ask me anything, or tell me something to log.' : 'Hi Karthik. Amma’s resting now. Ask me anything about her day, or tell me something to log.' }],
       entries: [
@@ -64,9 +74,9 @@ export default class BuddyLogic extends React.Component {
   later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
   prime() { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {} }
   flash(t) { this.setState({ toast: t }); this.later(() => this.setState({ toast: '' }), 4000); }
-  say(text) {
-    this.setState({ voice: 'speaking' });
-    let done = false; const end = () => { if (!done) { done = true; this.setState({ voice: 'idle' }); } };
+  say(text, id) {
+    this.setState({ voice: 'speaking', speakingId: id || null });
+    let done = false; const end = () => { if (!done) { done = true; this.setState(st => st.speakingId === (id || null) ? { voice: 'idle', speakingId: null } : null); } };
     try { const s = window.speechSynthesis; s.cancel(); const u = new SpeechSynthesisUtterance(text); const v = s.getVoices().find(x => /en-IN/i.test(x.lang)) || s.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; u.rate = 0.98; u.onend = end; u.onerror = end; s.speak(u); } catch (e) {}
     this.later(end, Math.min(9000, Math.max(2200, text.length * 62)));
   }
@@ -82,8 +92,12 @@ export default class BuddyLogic extends React.Component {
     if (/log|add|note/.test(s) && (bp || /bp|pressure/.test(s))) { const v = bp ? bp[1] + '/' + bp[2] : '128/82'; this.addEntry({ kind: 'vital', title: 'BP', val: v, src: 'You, by voice' }); return { text: 'Done. I’ve logged BP ' + v + ' for 7:42\u00a0pm. ' + y('That’s inside your usual range.', 'That’s inside her usual range.'), isLogged: true, val: 'BP ' + v + ' mmHg', g: 'BP' }; }
     const num = s.match(/(\d{2,3})/);
     if (/log|add/.test(s) && /sugar/.test(s)) { const v = num ? num[1] : '120'; this.addEntry({ kind: 'vital', title: 'Sugar', val: v, src: 'You, by voice' }); return { text: y('Logged your sugar at ', 'Logged her sugar at ') + v + ' mg/dL. That’s in range.', isLogged: true, val: 'Sugar ' + v + ' mg/dL', g: 'mg' }; }
-    if (/sleep|slept/.test(s)) return { text: y('You slept 5 h 30 m last night, your second short night in a row. Most of the week was close to 7 hours.', 'She slept 5 h 30 m last night, her second short night in a row. Most of the week was close to 7 hours.'), isBars: true, bars: SL.map((h, i) => ({ d: D[i], h: Math.round(h / 8 * 50) + 'px', c: h < 6 ? '#fbbf24' : '#a78bfa' })) };
+    if (/sleep|slept/.test(s)) return { text: y('You slept 5 h 30 m last night, your second short night in a row. Most of the week was close to 7 hours.', 'She slept 5 h 30 m last night, her second short night in a row. Most of the week was close to 7 hours.'), isBars: true, bars: SL.map((h, i) => ({ d: D[i], h: Math.round(h / 8 * 50) + 'px', c: h < 6 ? '#fbbf24' : 'var(--w-022)' })) };
     if (/tablet|medicine|meds|dose|pill/.test(s)) return { text: y('19 of 20 doses this week. You missed Sunday’s night tablet. I reminded you twice. Shall I remind you a little louder tonight?', '19 of 20 doses this week. She missed Sunday’s night tablet. I reminded her twice, but she didn’t answer.'), isRows: true, rows: [{ k: 'BP tablet, 8\u00a0am', v: '7 of 7', c: '#4ade80' }, { k: 'Sugar tablet, 1\u00a0pm', v: '7 of 7', c: '#4ade80' }, { k: 'Night tablet, 8:30\u00a0pm', v: '5 of 6', c: '#f87171' }] };
+    if (/\bbp\b|blood pressure|pressure/.test(s)) return { text: y('132/84 this morning at 8:30, from your cuff. That’s inside your usual range, and close to your other readings this week.', '132/84 this morning at 8:30, from her cuff. That’s inside her usual range, and close to her other readings this week.'), isRows: true, rows: [{ k: 'Today, 8:30 am', v: '132/84', c: '#4ade80' }, { k: 'Fri, 8:30 am', v: '129/82', c: '#4ade80' }, { k: 'Wed, 8:30 am', v: '131/85', c: '#4ade80' }] };
+    if (/consult|appointment|next call|next visit|when.*(doctor|priya)/.test(s)) return this.state.booked
+      ? { text: y('Tonight at 7:30 pm. Dr. Priya will call you through me. I’ll remind you at 7:25.', 'Tonight at 7:30 pm. Dr. Priya will call Amma through me. I’ll remind her at 7:25 and share her last 7 days first.'), isRows: true, rows: [{ k: 'Dr. Priya Raman', v: 'Today, 7:30 pm', c: '#4ade80' }, { k: 'Last consult', v: '12 Nov', c: 'var(--w-025)' }] }
+      : { text: y('Nothing is booked yet. Your last consult was on 12 Nov, a routine BP review. Dr. Priya is free tonight at 7:30 pm if you’d like me to book it.', 'Nothing is booked yet. Her last consult was on 12 Nov, a routine BP review. Dr. Priya is free tonight at 7:30 pm. Say “book a doctor’s call” and I’ll set it up.'), isRows: true, rows: [{ k: 'Last consult', v: '12 Nov', c: 'var(--w-025)' }, { k: 'Next free slot', v: 'Today, 7:30 pm', c: '#fbbf24' }] };
     if (/fever|temp|hot|worse/.test(s)) return { text: y('37.7°C at 6:10\u00a0pm. Your normal is about 36.6°C. It’s mild, but you’ve sounded tired too, so I’d like Dr. Priya to hear about it.', '37.7°C at 6:10\u00a0pm. Her normal is about 36.6°C. It’s mild, but with the tired voice I’d like a doctor to hear about it.'), isLine: true, pts: this.pts([36.6, 36.7, 36.6, 36.7, 36.8, 37.2, 37.7], 36.0, 37.9, 230, 70, 6) };
     if (/doctor|book|priya/.test(s)) { this.setState({ booked: true }); return { text: y('Done. Dr. Priya will call you through me at 7:30\u00a0pm. I’ll remind you at 7:25. I’ve told Karthik too.', 'Booked. Dr. Priya will call Amma through me at 7:30\u00a0pm. I’ll remind Amma at 7:25.') }; }
     if (/call/.test(s)) return { text: y('Calling Karthik now. I’ll tell him it’s you.', 'Calling Amma on me now. I’ll tell her it’s you.') };
@@ -92,72 +106,78 @@ export default class BuddyLogic extends React.Component {
     return { text: y('I can tell you about your sleep, tablets, temperature or mood. I can also log a reading, or call Karthik.', 'I can tell you about her sleep, tablets, temperature or mood. I can also log a reading for you.') };
   }
   sugList() { return this.props.role === 'amma' ? ['How am I doing today?', 'How did I sleep?', 'Did I take my tablets?', 'Is my fever getting worse?', 'Log my BP 128/82', 'Call Karthik'] : ['How’s Amma today?', 'How did she sleep?', 'Did she take her tablets?', 'Is the fever getting worse?', 'Log BP 128/82', 'Book a doctor’s call']; }
-  ask(q) {
+  // Replies arrive as text first. Voice input (mic) still shows a short listening step;
+  // Baymax only reads a reply aloud when someone taps "Read aloud" under it.
+  ask(q, byVoice) {
     this.prime();
     const S = this.sugList(), text = (q || this.state.input || S[this.state.qi % S.length]).trim();
     if (!text || this.state.voice === 'listening' || this.state.voice === 'thinking') return;
     this.timers.forEach(clearTimeout); this.timers = [];
-    this.setState(st => ({ talk: true, device: false, logOpen: false, voice: 'listening', input: '', qi: st.qi + 1 }));
-    this.later(() => this.setState(st => ({ voice: 'thinking', msgs: st.msgs.concat([{ id: Date.now(), me: true, text }]) })), 1300);
-    this.later(() => { const r = this.reply(text); this.setState(st => ({ msgs: st.msgs.concat([Object.assign({ id: Date.now() + 1, me: false }, r)]) })); this.say(r.text); }, 2200);
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    const listen = byVoice ? 1300 : 0;
+    const addMine = st => ({ voice: 'thinking', speakingId: null, msgs: st.msgs.concat([{ id: Date.now(), me: true, text }]) });
+    if (byVoice) this.setState(st => ({ talk: true, device: false, logOpen: false, voice: 'listening', speakingId: null, input: '', qi: st.qi + 1 }));
+    else this.setState(st => Object.assign({ talk: true, device: false, logOpen: false, input: '', qi: st.qi + 1 }, addMine(st)));
+    if (byVoice) this.later(() => this.setState(addMine), listen);
+    this.later(() => { const r = this.reply(text); this.setState(st => ({ voice: 'idle', msgs: st.msgs.concat([Object.assign({ id: Date.now() + 1, me: false }, r)]) })); }, listen + 900);
   }
   types() {
     return {
-      bp: { label: 'BP', g: 'BP', c: '#67e8f9', unit: 'mmHg', ph: '130/80', kind: 'vital', title: 'BP' },
-      sugar: { label: 'Sugar', g: 'mg', c: '#67e8f9', unit: 'mg/dL', ph: '110', kind: 'vital', title: 'Sugar' },
-      temp: { label: 'Temperature', g: '°C', c: '#fbbf24', unit: '°C', ph: '37.0', kind: 'vital', title: 'Temperature' },
-      weight: { label: 'Weight', g: 'kg', c: '#67e8f9', unit: 'kg', ph: '62', kind: 'vital', title: 'Weight' },
-      spo2: { label: 'Oxygen', g: 'O₂', c: '#67e8f9', unit: '%', ph: '97', kind: 'vital', title: 'Oxygen' },
-      med: { label: 'Medicine', g: 'Rx', c: '#4ade80', unit: '', ph: 'Which tablet?', kind: 'med', title: 'Medicine' },
-      sym: { label: 'Symptom', g: '!', c: '#fbbf24', unit: '', ph: 'e.g. Knee pain', kind: 'sym', title: 'Symptom' },
-      note: { label: 'Note', g: '✎', c: '#e2e8f0', unit: '', ph: 'What happened?', kind: 'note', title: 'Note' }
+      bp: { label: 'BP', g: 'BP', c: 'var(--lg-cyan)', unit: 'mmHg', ph: '130/80', kind: 'vital', title: 'BP' },
+      sugar: { label: 'Sugar', g: 'mg', c: 'var(--lg-cyan)', unit: 'mg/dL', ph: '110', kind: 'vital', title: 'Sugar' },
+      temp: { label: 'Temperature', g: '°C', c: 'var(--lg-amber)', unit: '°C', ph: '37.0', kind: 'vital', title: 'Temperature' },
+      weight: { label: 'Weight', g: 'kg', c: 'var(--lg-cyan)', unit: 'kg', ph: '62', kind: 'vital', title: 'Weight' },
+      spo2: { label: 'Oxygen', g: 'O₂', c: 'var(--lg-cyan)', unit: '%', ph: '97', kind: 'vital', title: 'Oxygen' },
+      med: { label: 'Medicine', g: 'Rx', c: 'var(--lg-green)', unit: '', ph: 'Which tablet?', kind: 'med', title: 'Medicine' },
+      sym: { label: 'Symptom', g: '!', c: 'var(--lg-amber)', unit: '', ph: 'e.g. Knee pain', kind: 'sym', title: 'Symptom' },
+      note: { label: 'Note', g: '✎', c: 'var(--lg-note)', unit: '', ph: 'What happened?', kind: 'note', title: 'Note' }
     };
   }
   renderVals() {
     const A = this.props.role === 'amma', y = (amma, fam) => A ? amma : fam;
     const s = this.state, TY = this.types();
     const TB = [['home', 'Home'], ['journal', 'Journal'], ['insights', 'Insights']];
-    const tabs = TB.map(([k, label]) => ({ label, isHome: k === 'home', isJournal: k === 'journal', isInsights: k === 'insights', cur: s.tab === k ? 'page' : 'false', bg: s.tab === k ? '#f4f3f8' : 'transparent', fg: s.tab === k ? '#0b0b12' : '#c9c7d6', fw: s.tab === k ? 600 : 500, pick: () => this.setState({ tab: k, logOpen: false }) }));
+    const tabs = TB.map(([k, label]) => ({ label, isHome: k === 'home', isJournal: k === 'journal', isInsights: k === 'insights', cur: s.tab === k ? 'page' : 'false', bg: s.tab === k ? 'var(--ink)' : 'transparent', fg: s.tab === k ? 'var(--on-ink)' : 'var(--body)', fw: s.tab === k ? 600 : 500, pick: () => this.setState({ tab: k, logOpen: false }) }));
     const EY = { idle: ['22px', '11px', '0 0 11px 11px', '2px'], listening: ['18px', '24px', '50%', '0px'], thinking: ['18px', '18px', '50%', '-5px'], speaking: ['22px', '11px', '11px 11px 0 0', '-2px'] }[s.voice];
-    const KC = { med: '#86c9a0', vital: '#8ec5d6', chk: '#b3a6e0', walk: '#b5c98a', sym: '#d6b45a', note: '#c9c7d6' };
-    const tint = c => c + '24';
+    const KC = { med: 'var(--ok-2)', vital: 'var(--cyan)', chk: 'var(--k-chk)', walk: 'var(--k-walk)', sym: 'var(--warn-3)', note: 'var(--body)' };
+    const tint = c => `color-mix(in srgb, ${c} 14%, transparent)`;
     const glyph = e => e.kind === 'vital' ? (e.title === 'BP' ? 'BP' : e.title === 'Sugar' ? 'mg' : e.title === 'Temperature' ? '°C' : e.title.slice(0, 2)) : { med: 'Rx', chk: 'Hi', walk: '↗', sym: '!', note: '✎' }[e.kind];
-    const RB = [['chk', 7.67, 'Hi', '#a78bfa', '7:40\u00a0am', y('Check-in: you said you’re fine, sounded tired', 'Check-in: said she’s fine, sounded tired')], ['med', 8.03, 'Rx', '#4ade80', '8:02\u00a0am', 'BP tablet taken'], ['walk', 9.25, '↗', '#bef264', '9:15\u00a0am', 'Walk, 25 minutes'], ['lunch', 13, 'Rx', '#4ade80', '1:00\u00a0pm', 'Sugar tablet taken, ate less'], ['hot', 18.17, '!', '#fbbf24', '6:10\u00a0pm', 'Felt hot, 37.7°C']];
-    const ribbon = RB.map(([id, h, g, c, t, txt]) => ({ g, c, label: t + ', ' + txt, pressed: s.sel === id ? 'true' : 'false', left: ((h - 6) / 16 * 100).toFixed(1) + '%', ring: s.sel === id ? '0 0 0 3px #f4f3f8' : 'none', pick: () => this.setState({ sel: id }) }));
+    const RB = [['chk', 7.67, 'Hi', 'var(--tl-ev)', '7:40\u00a0am', y('Check-in: you said you’re fine, sounded tired', 'Check-in: said she’s fine, sounded tired')], ['med', 8.03, 'Rx', 'var(--tl-ev)', '8:02\u00a0am', 'BP tablet taken'], ['walk', 9.25, '↗', 'var(--tl-ev)', '9:15\u00a0am', 'Walk, 25 minutes'], ['lunch', 13, 'Rx', 'var(--tl-ev)', '1:00\u00a0pm', 'Sugar tablet taken, ate less'], ['hot', 18.17, '!', '#fbbf24', '6:10\u00a0pm', 'Felt hot, 37.7°C']];
+    const ribbon = RB.map(([id, h, g, c, t, txt]) => ({ g, c, label: t + ', ' + txt, pressed: s.sel === id ? 'true' : 'false', left: ((h - 6) / 16 * 100).toFixed(1) + '%', ring: s.sel === id ? '0 0 0 3px var(--text)' : 'none', pick: () => this.setState({ sel: id }) }));
     const selR = RB.find(r => r[0] === s.sel) || RB[4];
     const C = 351.86, Q = C / 4, G = 10;
-    const segs = [['Sleep', '5 h 30 m', 0.55, '#fbbf24'], ['Medicines', '3 of 3', 1, '#4ade80'], ['Movement', '1,940 steps', 0.7, '#67e8f9'], ['Mood', 'Tired', 0.6, '#a78bfa']].map(([k, v, f, c], i) => ({ k, v, c, track: (Q - G).toFixed(2) + ' ' + C, da: ((Q - G) * f).toFixed(2) + ' ' + C, off: (-(i * Q)).toFixed(2) }));
-    const soFar = [['Sleep', '5 h 30 m', 'Usually about 7 h', '#e6c46a', '↓'], ['Medicines', '3 of 3', 'All on time', '#86c9a0', '✓'], ['Movement', '1,940 steps', 'Usually about 2,500', '#a3a2b5', ''], ['Mood', 'Tired', y('From your voice this morning', 'From her voice this morning'), '#a3a2b5', '']].map(([label, value, note, c, icon]) => ({ label, value, note, c, icon, aria: label + ' today ' + value + '. ' + note + '.' }));
-    const today = [['Temperature', '37.7°C', '↑', y('Above your normal', 'Above her normal'), '#e6c46a'], ['BP', '132/84', '✓', y('In your range', 'In her range'), '#86c9a0'], ['Sugar', '118 mg/dL', '✓', y('In your range', 'In her range'), '#86c9a0']].map(([label, value, icon, note, c]) => ({ label, value, icon, note, c, aria: label + ' today ' + value + ', ' + note + '. Opens trends.' }));
-    const msgs = s.msgs.map(m => Object.assign({}, m, { who: m.me ? 'You' : 'Baymax', side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#5b3fe0' : 'rgba(255,255,255,0.07)', bd: m.me ? 'transparent' : 'rgba(255,255,255,0.12)', rad: m.me ? '20px 20px 6px 20px' : '20px 20px 20px 6px', isBars: !!m.isBars, isLine: !!m.isLine, isRows: !!m.isRows, isLogged: !!m.isLogged }));
+    const segs = [['Sleep', '5 h 30 m', 0.55, '#fbbf24'], ['Medicines', '3 of 3', 1, '#4ade80'], ['Movement', '1,940 steps', 0.7, '#67e8f9'], ['Mood', 'Tired', 0.6, 'var(--faint)']].map(([k, v, f, c], i) => ({ k, v, c, track: (Q - G).toFixed(2) + ' ' + C, da: ((Q - G) * f).toFixed(2) + ' ' + C, off: (-(i * Q)).toFixed(2) }));
+    const soFar = [['Sleep', '5 h 30 m', 'Usually about 7 h', 'var(--warn-2)', '↓'], ['Medicines', '3 of 3', 'All on time', 'var(--ok-2)', '✓'], ['Movement', '1,940 steps', 'Usually about 2,500', 'var(--meta)', ''], ['Mood', 'Tired', y('From your voice this morning', 'From her voice this morning'), 'var(--meta)', '']].map(([label, value, note, c, icon]) => ({ label, value, note, c, icon, aria: label + ' today ' + value + '. ' + note + '.' }));
+    const today = [['Temperature', '37.7°C', '↑', y('Above your normal', 'Above her normal'), 'var(--warn-2)'], ['BP', '132/84', '✓', y('In your range', 'In her range'), 'var(--ok-2)'], ['Sugar', '118 mg/dL', '✓', y('In your range', 'In her range'), 'var(--ok-2)']].map(([label, value, icon, note, c]) => ({ label, value, icon, note, c, aria: label + ' today ' + value + ', ' + note + '. Opens trends.' }));
+    const msgs = s.msgs.map(m => Object.assign({}, m, { who: m.me ? 'You' : 'Baymax', side: m.me ? 'flex-end' : 'flex-start', fg: m.me ? 'var(--user-bubble-fg)' : 'inherit', bg: m.me ? 'var(--user-bubble-bg)' : 'transparent', bd: 'transparent', rad: m.me ? '20px 20px 6px 20px' : '0', isBars: !!m.isBars, isLine: !!m.isLine, isRows: !!m.isRows, isLogged: !!m.isLogged, speaking: s.speakingId === m.id, read: () => { if (s.speakingId === m.id) { try { window.speechSynthesis.cancel(); } catch (e) {} this.setState({ voice: 'idle', speakingId: null }); } else { this.prime(); this.say(m.text, m.id); } } }));
     const sugs = this.sugList().map(l => ({ label: l, pick: () => this.ask(l) }));
-    const waveBars = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ c: i % 2 ? '#a78bfa' : '#67e8f9', d: (i * 0.09).toFixed(2) + 's' }));
+    const waveBars = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ c: i % 2 ? 'var(--faint)' : '#67e8f9', d: (i * 0.09).toFixed(2) + 's' }));
     const DAYS = [['tue', 'Tue', '1', 'Tuesday 1 December'], ['wed', 'Wed', '2', 'Wednesday 2 December'], ['thu', 'Thu', '3', 'Thursday 3 December'], ['fri', 'Fri', '4', 'Friday 4 December'], ['sat', 'Sat', '5', 'Saturday 5 December'], ['sun', 'Sun', '6', 'Sunday 6 December'], ['mon', 'Mon', '7', 'Today, Monday 7 December']];
     const flagDay = d => s.entries.some(e => e.d === d && e.st !== 'ok');
-    const dayTabs = DAYS.slice().reverse().map(([k, dow, num, full]) => ({ dow, num, aria: full + (flagDay(k) ? ', has something to watch' : ''), pressed: s.day === k ? 'true' : 'false', pick: () => this.setState({ day: k }), bg: s.day === k ? 'rgba(167,139,250,0.20)' : 'rgba(255,255,255,0.04)', fg: '#f4f3f8', bd: s.day === k ? 'rgba(167,139,250,0.55)' : 'rgba(255,255,255,0.12)', dot: flagDay(k) ? '#d6b45a' : 'transparent' }));
+    const dayTabs = DAYS.slice().reverse().map(([k, dow, num, full]) => ({ dow, num, aria: full + (flagDay(k) ? ', has something to watch' : ''), pressed: s.day === k ? 'true' : 'false', pick: () => this.setState({ day: k }), bg: s.day === k ? 'var(--sel-bg)' : 'var(--chip-bg)', fg: 'var(--text)', bd: s.day === k ? 'var(--sel-bd)' : 'var(--chip-bd)', dot: flagDay(k) ? 'var(--warn-3)' : 'transparent' }));
     const F = [['all', 'All'], ['vital', 'Readings'], ['med', 'Medicines'], ['chk', 'Check-ins'], ['sym', 'Symptoms'], ['walk', 'Walks']];
-    const filters = F.map(([k, l]) => ({ label: l, pressed: s.filter === k ? 'true' : 'false', pick: () => this.setState({ filter: k }), bg: s.filter === k ? 'rgba(167,139,250,0.20)' : 'rgba(255,255,255,0.04)', fg: s.filter === k ? '#f4f3f8' : '#a3a2b5', bd: s.filter === k ? 'rgba(167,139,250,0.55)' : 'rgba(255,255,255,0.12)' }));
+    const filters = F.map(([k, l]) => ({ label: l, pressed: s.filter === k ? 'true' : 'false', pick: () => this.setState({ filter: k }), bg: s.filter === k ? 'var(--sel-bg)' : 'var(--chip-bg)', fg: s.filter === k ? 'var(--text)' : 'var(--meta)', bd: s.filter === k ? 'var(--sel-bd)' : 'var(--chip-bd)' }));
     const ST = { ok: '', watch: 'Watch', miss: 'Missed' };
-    const entries = s.entries.filter(e => e.d === s.day && (s.filter === 'all' || e.kind === s.filter)).sort((a, b) => a.t < b.t ? 1 : -1).map(e => { const src = e.edited ? (e.src || 'You') : e.src; const canEdit = !A || /^(You|Edited by you)/.test(src); const lab = e.st === 'miss' && e.val === 'Missed' ? '' : ST[e.st]; return { id: e.id, title: e.title, val: e.val, t: e.t, src, g: glyph(e), stLabel: lab, c: e.st === 'miss' ? '#e59a9a' : KC[e.kind] || '#c9c7d6', tint: tint(e.st === 'miss' ? '#e59a9a' : KC[e.kind] || '#c9c7d6'), vc: e.st === 'miss' ? '#e59a9a' : e.st === 'watch' ? '#e6c46a' : '#dcdae6', aria: e.title + ', ' + e.val + (lab ? ', ' + lab : '') + ', at ' + to12(e.t) + ', from ' + src + (canEdit ? '. Edit.' : '.'), canEdit, open: () => this.setState({ sheet: { mode: 'edit', id: e.id }, dVal: e.val, dTime: to12(e.t) }) }; });
+    const entries = s.entries.filter(e => e.d === s.day && (s.filter === 'all' || e.kind === s.filter)).sort((a, b) => a.t < b.t ? 1 : -1).map(e => { const src = e.edited ? (e.src || 'You') : e.src; const canEdit = !A || /^(You|Edited by you)/.test(src); const lab = e.st === 'miss' && e.val === 'Missed' ? '' : ST[e.st]; return { id: e.id, title: e.title, val: e.val, t: e.t, src, g: glyph(e), stLabel: lab, c: e.st === 'miss' ? 'var(--bad-2)' : KC[e.kind] || 'var(--body)', tint: tint(e.st === 'miss' ? 'var(--bad-2)' : KC[e.kind] || 'var(--body)'), vc: e.st === 'miss' ? 'var(--bad-2)' : e.st === 'watch' ? 'var(--warn-2)' : 'var(--text-3)', aria: e.title + ', ' + e.val + (lab ? ', ' + lab : '') + ', at ' + to12(e.t) + ', from ' + src + (canEdit ? '. Edit.' : '.'), canEdit, open: () => this.setState({ sheet: { mode: 'edit', id: e.id }, dVal: e.val, dTime: to12(e.t) }) }; });
     const SUM = A ? { mon: 'A quieter day. You took your tablets and walked, but felt warm by evening. I’m keeping an eye on the fever.', sun: 'You slept about 5 hours and missed your night tablet. The bhajans at night lifted your mood.', sat: 'A good day. Temple walk in the morning and a long video call with Karthik.', fri: 'Steady. BP in range and a 30-minute walk.', thu: 'Steady, nothing unusual.', wed: 'Your knee ached in the morning. It eased by lunch.', tue: 'Good sleep and a morning walk.' } : { mon: 'A quieter day. She took her tablets and walked, but felt warm by evening. I’m watching the fever.', sun: 'She slept about 5 hours and missed her night tablet. Bhajans at night lifted her mood.', sat: 'A good day. Temple walk in the morning and a long video call with you.', fri: 'Steady. BP in range and a 30-minute walk.', thu: 'Steady, nothing unusual.', wed: 'Mentioned a knee ache in the morning. It eased by lunch.', tue: 'Good sleep and a morning walk.' };
     const R = s.range;
     const T30 = [36.6, 36.6, 36.7, 36.5, 36.6, 36.7, 36.6, 36.6, 36.7, 36.8, 36.6, 36.6, 36.7, 36.6, 36.5, 36.7, 36.7, 36.6, 36.6, 36.7, 36.6, 36.7, 36.6, 36.6, 36.7, 36.6, 36.7, 36.8, 37.2, 37.7];
     const S30 = [7.1, 6.9, 7.3, 7, 6.8, 7.2, 7.4, 6.9, 7, 6.6, 7.1, 7.3, 6.9, 7, 7.2, 6.8, 7.1, 6.7, 7, 7.4, 6.9, 7.1, 6.8, 7.2, 7, 6.8, 6.5, 6.2, 5, 5.5];
     const tA = T30.slice(30 - R), sA = S30.slice(30 - R);
     const avg = sA.reduce((a, b) => a + b, 0) / R, ah = Math.floor(avg), am = Math.round((avg - ah) * 60);
-    const ranges = [[7, 'This week', 'This week, last 7 days'], [30, 'This month', 'This month, last 30 days']].map(([n, l, a]) => ({ label: l, aria: a, pressed: s.range === n ? 'true' : 'false', pick: () => this.setState({ range: n }), bg: s.range === n ? '#f4f3f8' : 'transparent', fg: s.range === n ? '#0b0b12' : '#dcdae6' }));
+    const ranges = [[7, 'This week', 'This week, last 7 days'], [30, 'This month', 'This month, last 30 days']].map(([n, l, a]) => ({ label: l, aria: a, pressed: s.range === n ? 'true' : 'false', pick: () => this.setState({ range: n }), bg: s.range === n ? 'var(--ink)' : 'transparent', fg: s.range === n ? 'var(--on-ink)' : 'var(--text-3)' }));
     const MG = [['Morning', [1, 1, 1, 1, 1, 1, 1]], ['Afternoon', [1, 1, 1, 1, 1, 2, 1]], ['Night', [1, 1, 1, 1, 1, 0, 3]]];
-    const medGrid = [{ t: '', bg: 'transparent', fg: '#8f8ea3', j: 'flex-start', hd: true }].concat(['T', 'W', 'T', 'F', 'S', 'S', 'M'].map(t => ({ t, bg: 'transparent', fg: '#8f8ea3', j: 'center', hd: true })));
-    MG.forEach(([lab, row]) => { medGrid.push({ t: lab, bg: 'transparent', fg: '#c9c7d6', j: 'flex-start', lab: true }); row.forEach(v => medGrid.push(v === 1 ? { t: '✓', bg: 'rgba(74,222,128,0.16)', fg: '#86c9a0', j: 'center' } : v === 2 ? { t: 'L', bg: 'rgba(251,191,36,0.20)', fg: '#e6c46a', j: 'center' } : v === 0 ? { t: '✕', bg: 'rgba(248,113,113,0.20)', fg: '#e59a9a', j: 'center' } : { t: '·', bg: 'transparent', fg: '#c9c7d6', j: 'center', bd: '1px dashed rgba(255,255,255,0.25)' })); });
-    const pairs = [['12 Nov', 1], ['20 Nov', 1], ['27 Nov', 0], ['6 Dec', 1], ['7 Dec', 1]].map(([d, t]) => ({ d, c: t ? '#a78bfa' : 'rgba(255,255,255,0.14)' }));
+    const medGrid = [{ t: '', bg: 'transparent', fg: 'var(--faint)', j: 'flex-start', hd: true }].concat(['T', 'W', 'T', 'F', 'S', 'S', 'M'].map(t => ({ t, bg: 'transparent', fg: 'var(--faint)', j: 'center', hd: true })));
+    MG.forEach(([lab, row]) => { medGrid.push({ t: lab, bg: 'transparent', fg: 'var(--body)', j: 'flex-start', lab: true }); row.forEach(v => medGrid.push(v === 1 ? { t: '✓', bg: 'rgba(74,222,128,0.16)', fg: 'var(--ok-2)', j: 'center' } : v === 2 ? { t: 'L', bg: 'rgba(251,191,36,0.20)', fg: 'var(--warn-2)', j: 'center' } : v === 0 ? { t: '✕', bg: 'rgba(248,113,113,0.20)', fg: 'var(--bad-2)', j: 'center' } : { t: '·', bg: 'transparent', fg: 'var(--body)', j: 'center', bd: '1px dashed var(--w-025)' })); });
+    const pairs = [['12 Nov', 1], ['20 Nov', 1], ['27 Nov', 0], ['6 Dec', 1], ['7 Dec', 1]].map(([d, t]) => ({ d, c: t ? 'var(--text-2)' : 'var(--w-014)' }));
     const RT = [['chk', '6:30\u00a0am', 'Morning check-in'], ['bp', '8:00\u00a0am', 'BP tablet'], ['sug', '1:00\u00a0pm', 'Sugar tablet'], ['night', '8:30\u00a0pm', 'Night tablet'], ['bed', '9:30\u00a0pm', 'Bedtime wind-down']];
-    const routine = RT.map(([k, t, what]) => { const on = !!s.routine[k]; return { t, what, pressed: on ? 'true' : 'false', track: on ? '#30d158' : 'rgba(120,120,128,0.36)', knob: '#ffffff', side: on ? 'flex-end' : 'flex-start', toggle: () => this.setState({ routine: Object.assign({}, s.routine, { [k]: !on }) }), state: on ? 'On' : 'Off' }; });
+    const routine = RT.map(([k, t, what]) => { const on = !!s.routine[k]; return { t, what, pressed: on ? 'true' : 'false', track: on ? '#30d158' : 'var(--switch-off)', knob: '#ffffff', side: on ? 'flex-end' : 'flex-start', toggle: () => this.setState({ routine: Object.assign({}, s.routine, { [k]: !on }) }), state: on ? 'On' : 'Off' }; });
     const sh = s.sheet, ty = sh && sh.type ? TY[sh.type] : null, ed = sh && sh.mode === 'edit' ? s.entries.find(e => e.id === sh.id) : null;
     const TK = Object.keys(TY), logTypes = TK.map((k, i) => Object.assign({}, TY[k], { caps: TY[k].label.toUpperCase(), delay: ((TK.length - 1 - i) * 0.04).toFixed(2) + 's', pick: () => this.setState({ logOpen: false, sheet: { mode: 'add', type: k }, dVal: '', dTime: '7:42 pm' }) }));
     const nowLine = A ? (s.booked ? 'Rest well, Amma. Dr. Priya will call you through me at 7:30\u00a0pm.' : 'You’re resting now, Amma. You felt a little warm this evening, 37.7°C.') : (s.booked ? 'Amma’s resting. Dr. Priya will call her through me at 7:30\u00a0pm.' : 'Amma’s resting now. She felt a little warm this evening, 37.7°C.');
     const titles = { home: ['Mon 7 Dec · 7:42\u00a0pm', y('Evening, Amma', 'Evening, Karthik')], journal: [y('Your days', 'Amma’s days'), 'Journal'], insights: ['Trends and patterns', 'Insights'] }[s.tab];
     const copy = A ? {
-      nbTitle: 'Add a neighbour who can reach you fast', nbBody: 'Karthik is far away in Bengaluru. If you ever need help, a neighbour can be with you in minutes.', nbFormNote: 'I’ll call them only in an emergency. I’ll let Karthik know too.', nbDoneTag: 'Emergency contact added',
+      nbTitle: 'Add a neighbour who can reach you fast', nbBody: 'Karthik is far away in Bengaluru. If you ever need help, a neighbour can be with you in minutes.', nbFormNote: 'I’ll call them only in an emergency. I’ll let Karthik know too.', nbSheetTitle: 'Add a neighbour', nbDoneTag: 'Emergency contact added',
       askBar: 'Ask Baymax anything…', dayCard: 'Your day', docCard: 'Your doctor', logAria: 'Log something', logged: 'Added to your journal · 7:42 pm',
       tempLegend: 'Shaded: your normal 36.2–37.0°C', normalLegend: 'Shaded band: your normal range',
       patBody: '4 of your last 5 short nights were followed by a tired voice next morning.',
@@ -165,7 +185,7 @@ export default class BuddyLogic extends React.Component {
       device: 'Your Baymax', routineTitle: 'What I do for you each day', routineNote: 'Set with Karthik and Dr. Priya. Tell me if you’d like a change.',
       medsTitle: 'Your medicines', doseNote: 'I never change a dose myself. Your doctor says yes first.', shareTitle: 'What you let me share', recordings: 'Never your recordings', shareNote: 'You chose this in Tamil on 2 Dec. Only you can change it. Just tell me.'
     } : {
-      nbTitle: 'Add a neighbour who can reach Amma fast', nbBody: 'You’re 400 km away. If she needs help, a neighbour can get to her in minutes.', nbFormNote: 'I’ll ask Amma first. I add them only if she says yes.', nbDoneTag: 'Waiting for Amma',
+      nbTitle: 'Add a neighbour who can reach Amma fast', nbBody: 'You’re 400 km away. If she needs help, a neighbour can get to her in minutes.', nbFormNote: 'I’ll ask Amma first. I add them only if she says yes.', nbSheetTitle: 'Add a neighbour for Amma', nbDoneTag: 'Waiting for Amma',
       askBar: 'Ask Baymax about Amma…', dayCard: 'Amma\'s day', docCard: 'Amma\'s doctor', logAria: 'Log something for Amma', logged: 'Added to Amma\'s journal · 7:42 pm',
       tempLegend: 'Shaded: her normal 36.2–37.0°C', normalLegend: 'Shaded band: her normal range',
       patBody: '4 of her last 5 short nights were followed by a tired voice next morning.',
@@ -178,28 +198,28 @@ export default class BuddyLogic extends React.Component {
       isHome: s.tab === 'home', isJournal: s.tab === 'journal', isInsights: s.tab === 'insights', tabs,
       pageSub: titles[0], pageTitle: titles[1], deviceAria: 'Baymax device: online, battery 82%. Open device settings',
       openDevice: () => this.setState({ device: true, logOpen: false }), closeDevice: () => this.setState({ device: false }), deviceOpen: s.device,
-      openTalk: () => this.setState({ talk: true }), closeTalk: () => { try { window.speechSynthesis.cancel(); } catch (e) {} this.timers.forEach(clearTimeout); this.setState({ talk: false, voice: 'idle' }); }, talkOpen: s.talk,
+      openTalk: () => this.setState({ talk: true }), closeTalk: () => { try { window.speechSynthesis.cancel(); } catch (e) {} this.timers.forEach(clearTimeout); this.setState({ talk: false, voice: 'idle', speakingId: null }); }, talkOpen: s.talk,
       goInsights: () => this.setState({ tab: 'insights' }), goJournal: () => this.setState({ talk: false, tab: 'journal', day: 'mon', filter: 'all' }),
       aura: s.booked ? 'radial-gradient(closest-side, rgba(103,232,249,0.30), rgba(103,232,249,0))' : 'radial-gradient(closest-side, rgba(251,191,36,0.32), rgba(251,191,36,0))',
       eW: EY[0], eH: EY[1], eR: EY[2], eY: EY[3],
-      voiceDot: s.voice === 'speaking' ? '#67e8f9' : '#fbbf24', voiceLabel: s.voice === 'speaking' ? 'Baymax is speaking' : 'Baymax’s update · just now',
-      nowLine, hearNow: () => { this.prime(); this.say(nowLine); }, micHome: () => this.ask(),
+      voiceDot: s.voice === 'speaking' ? '#67e8f9' : '#ffd23f', voiceLabel: s.voice === 'speaking' ? 'Baymax is speaking' : 'Baymax’s update · just now',
+      nowLine, hearNow: () => { this.prime(); this.say(nowLine); }, micHome: () => this.ask(undefined, true),
       booked: s.booked, notBooked: !s.booked,
       actTag: s.booked ? 'Booked' : 'Something to watch',
       actTitle: A ? (s.booked ? 'Dr. Priya calls you at 7:30\u00a0pm' : 'You have a mild fever, 37.7°C') : (s.booked ? 'Dr. Priya calls Amma at 7:30\u00a0pm' : 'Amma has a mild fever, 37.7°C'),
       actBody: A ? (s.booked ? 'I’ll remind you at 7:25. Just tap my head to answer. I’ve told Karthik.' : 'You’ve also sounded tired for two days. Shall I book a call with Dr. Priya at 7:30\u00a0pm tonight?') : (s.booked ? 'I’ll remind Amma at 7:25 and share her last 7 days first.' : 'She’s also sounded tired for two days. Shall I book a call with Dr. Priya at 7:30\u00a0pm tonight?'),
-      actCta: 'Book appointment', actC: s.booked ? '#86efac' : '#fcd34d', actBg: s.booked ? 'rgba(74,222,128,0.10)' : 'linear-gradient(135deg, rgba(251,191,36,0.20), rgba(244,114,182,0.10))', actBd: s.booked ? 'rgba(74,222,128,0.35)' : 'rgba(251,191,36,0.35)',
+      actCta: 'Book appointment', actC: s.booked ? 'var(--ok)' : 'var(--warn)', actBg: s.booked ? 'var(--act-ok-bg)' : 'var(--act-watch-bg)', actBd: s.booked ? 'var(--act-ok-bd)' : 'var(--act-watch-bd)',
       book: () => { this.prime(); this.setState({ booked: true }); this.say(A ? 'Done. Dr. Priya calls you at 7:30. I’ll remind you at 7:25.' : 'Booked. Dr. Priya calls at 7:30. I’ll remind Amma at 7:25.'); },
       callAmma: () => this.flash('Calling Amma on Baymax…'), voiceNote: () => this.flash('Recording a voice note for Amma…'),
       shareReport: () => this.flash('Sent Amma’s 7-day report to Dr. Priya.'), callClinic: () => this.flash('Calling ACKO Clinic, Koramangala…'),
       toastOn: !!s.toast, toast: s.toast,
-      docKey: s.booked ? 'Next call' : 'Last consult', docStatus: s.booked ? 'Today, 7:30\u00a0pm, through Baymax' : '12 Nov, routine BP review', docBg: s.booked ? 'rgba(74,222,128,0.12)' : 'rgba(255,255,255,0.06)', docC: s.booked ? '#86c9a0' : '#dcdae6',
+      docKey: s.booked ? 'Next call' : 'Last consult', docStatus: s.booked ? 'Today, 7:30\u00a0pm, through Baymax' : '12 Nov, routine BP review', docBg: s.booked ? 'rgba(74,222,128,0.12)' : 'var(--w-006)', docC: s.booked ? 'var(--ok-2)' : 'var(--text-3)',
       segs, soFar, ribbon, glance: [today[0], soFar[0], today[1], today[2], soFar[1], soFar[2], soFar[3]], selTime: selR[4], selText: selR[5], today,
       isListening: s.voice === 'listening', showWave: s.voice === 'listening' || s.voice === 'speaking',
-      faceGlow: s.voice === 'listening' ? 'rgba(103,232,249,0.55)' : s.voice === 'speaking' ? 'rgba(167,139,250,0.6)' : 'rgba(255,210,63,0.18)',
+      faceGlow: s.voice === 'listening' ? 'rgba(103,232,249,0.55)' : s.voice === 'speaking' ? 'rgba(255,210,63,0.32)' : 'rgba(255,210,63,0.18)',
       talkTitle: { idle: y('Ask me anything', 'Ask me about Amma'), listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking' }[s.voice],
       waveBars, msgs, sugs, input: s.input,
-      setInput: e => this.setState({ input: e.target.value }), submit: e => { e.preventDefault(); this.ask(); }, mic: () => this.ask(),
+      setInput: e => this.setState({ input: e.target.value }), submit: e => { e.preventDefault(); this.ask(); }, mic: () => this.ask(undefined, true),
       dayTabs, filters, entries, noEntries: entries.length === 0, daySummary: SUM[s.day], dayName: (DAYS.find(d => d[0] === s.day) || DAYS[6])[3],
       showFab: !s.talk && !s.device,
       ranges, rangeWord: R === 7 ? 'weekly' : 'monthly', rangeDays: R === 7 ? '7 days' : '30 days', rStart: R === 7 ? 'Tue' : '8 Nov',
@@ -207,7 +227,7 @@ export default class BuddyLogic extends React.Component {
       askStory: () => this.ask(y('Why are you watching me this week?', 'Why are you watching her this week?')),
       tempPts: this.pts(tA, 35.9, 38.0, 310, 130, 8), tempNote: R === 7 ? 'Up 1.1°C since Sunday' : 'Steady until this week',
       tempAria: R === 7 ? 'Temperature over 7 days: steady near 36.7 degrees Celsius, then 37.2 Sunday and 37.7 today, above ' + y('your', 'her') + ' normal band of 36.2 to 37.0.' : 'Temperature over 30 days: within ' + y('your', 'her') + ' normal band until Sunday, then 37.7 degrees Celsius today.',
-      sleepBars: sA.map(h => ({ h: Math.round(h / 8 * 92) + 'px', c: h < 6 ? '#fbbf24' : '#a78bfa' })), sleepAvg: ah + ' h ' + am + ' m', barGap: R === 7 ? '10px' : '3px',
+      sleepBars: sA.map(h => ({ h: Math.round(h / 8 * 92) + 'px', c: h < 6 ? '#fbbf24' : 'var(--w-022)' })), sleepAvg: ah + ' h ' + am + ' m', barGap: R === 7 ? '10px' : '3px',
       sleepAria: R === 7 ? 'Sleep over 7 nights: about 6 to 7 hours until Saturday, then 5 hours Sunday and 5 and a half Monday.' : 'Sleep over 30 nights: about 7 hours most nights, dropping to 5 hours Sunday and 5 and a half Monday.',
       medGrid, pairs,
       nbAsk: s.nb === 'ask', nbForm: s.nb === 'form', nbSent: s.nb === 'sent', nbName: s.nbName, nbPhone: s.nbPhone,
@@ -223,13 +243,16 @@ export default class BuddyLogic extends React.Component {
       nbAUndo: () => this.setState({ nbA: 'ask' }),
       nbReady: !!s.nbName.trim() && s.nbPhone.replace(/\D/g, '').length >= 10,
       medList: [{ name: 'Amlodipine 5 mg', what: 'For BP · small white tablet', times: ['8:00\u00a0am'] }, { name: 'Metformin 500 mg', what: 'For sugar · oval tablet, after food', times: ['1:00\u00a0pm', '8:30\u00a0pm'] }],
-      micLabel: s.mic ? 'Listening' : 'Private', micHint: s.mic ? 'Hears "help"' : y('You turned it off', 'Amma turned it off'), micC: s.mic ? '#a5f3fc' : '#fcd34d', micBg: s.mic ? 'rgba(103,232,249,0.10)' : 'rgba(251,191,36,0.12)', micBd: s.mic ? 'rgba(103,232,249,0.35)' : 'rgba(251,191,36,0.4)', micPressed: s.mic ? 'true' : 'false', micTrack: s.mic ? '#30d158' : 'rgba(120,120,128,0.36)', micKnob: '#ffffff', micSide: s.mic ? 'flex-end' : 'flex-start',
+      micLabel: s.mic ? 'Listening' : 'Private', micHint: s.mic ? 'Hears "help"' : y('You turned it off', 'Amma turned it off'), micC: s.mic ? 'var(--cyan-2)' : 'var(--warn)', micBg: s.mic ? 'var(--mic-on-bg)' : 'var(--mic-off-bg)', micBd: s.mic ? 'var(--mic-on-bd)' : 'var(--mic-off-bd)', micPressed: s.mic ? 'true' : 'false', micTrack: s.mic ? '#30d158' : 'var(--switch-off)', micKnob: '#ffffff', micSide: s.mic ? 'flex-end' : 'flex-start',
+      // Appearance: saved on this phone, applied to the whole page
+      themes: [['dark', 'Dark'], ['light', 'Light']].map(([k, l]) => ({ k, label: l, on: s.theme === k, pick: () => { setTheme(k); this.setState({ theme: k }); } })),
       toggleMic: () => this.setState({ mic: !s.mic }), vol: s.vol + '%', volDown: () => this.setState({ vol: Math.max(0, s.vol - 10) }), volUp: () => this.setState({ vol: Math.min(100, s.vol + 10) }), routine,
       logOpen: s.logOpen, openLog: () => this.setState({ logOpen: true }), closeLog: () => this.setState({ logOpen: false }),
-      logByVoice: () => this.ask(y('Log my BP 128/82', 'Log BP 128/82')), logTypes,
-      sheetOpen: !!sh, sheetTitle: !sh ? '' : sh.mode === 'edit' ? 'Edit ' + (ed ? ed.title.toLowerCase() : 'entry') : 'Log ' + ty.label.toLowerCase(),
+      logByVoice: () => this.ask(y('Log my BP 128/82', 'Log BP 128/82'), true), logTypes,
+      sheetOpen: !!sh, sheetTitle: !sh ? '' : sh.mode === 'edit' ? 'Edit ' + (ed ? lc(ed.title) : 'entry') : 'Log ' + lc(ty.label),
       fieldLabel: ty && ty.kind === 'vital' ? 'Reading' : 'Value', fieldPh: ty ? ty.ph : '', fieldUnit: ty ? ty.unit : '',
       sheetHint: sh && sh.mode === 'edit' ? 'I keep my original note too. Yours shows as edited.' : y('This goes into your journal. Dr. Priya and Karthik see it too.', 'This goes into Amma’s journal and to Dr. Priya.'),
+      sheetG: ty ? ty.g : ed ? glyph(ed) : null,
       canDelete: !!(sh && sh.mode === 'edit'), dVal: s.dVal, dTime: s.dTime,
       setVal: e => this.setState({ dVal: e.target.value }), setTime: e => this.setState({ dTime: e.target.value }),
       closeSheet: () => this.setState({ sheet: null }),

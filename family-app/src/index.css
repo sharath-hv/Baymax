@@ -23,6 +23,12 @@ input::placeholder { color: #9a99ad }
 .scr { scrollbar-width: none } .scr::-webkit-scrollbar { display: none }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 button:focus-visible, input:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px }
+/* Read aloud: looks compact, but the tap area still reaches 44px tall */
+.read-aloud::before { content: ""; position: absolute; inset: -6px 0 }
+/* Chat field: no box around the text input; the rounded field itself shows focus with a soft ring */
+.chat-field input:focus-visible { outline: none }
+.chat-field { transition: border-color .15s, box-shadow .15s }
+.chat-field:focus-within { border-color: var(--w-025) !important; box-shadow: 0 0 0 3px var(--w-008) }
 
 /* No phone frame: the app is full height, and on wide screens its column stays phone-width
    so cards and the bottom menu don't stretch. */
@@ -56,6 +62,7 @@ h1, h2, h3 { line-height: 1.25 }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
 @keyframes ring { 0% { transform: scale(.8); opacity: .7 } 100% { transform: scale(1.7); opacity: 0 } }
 @keyframes wave { 0%, 100% { transform: scaleY(.3) } 50% { transform: scaleY(1) } }
+@keyframes dot { 0%, 100% { opacity: .3; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-2px) } }
 @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.9) } to { opacity: 1; transform: none } }
 @keyframes breathe { 0%, 100% { opacity: .55; transform: scale(1) } 50% { opacity: .9; transform: scale(1.08) } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
@@ -64,3 +71,8 @@ h1, h2, h3 { line-height: 1.25 }
 .live-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,0.8) }
 .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #4ade80; animation: ring 2s ease-out infinite }
 
+
+/* Bottom sheet: slides up; the 32px close button still has a 44px tap area */
+.sheet-card { animation: sheet-up .26s cubic-bezier(.2,.8,.2,1) both }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.sheet-x::before { content: ""; position: absolute; inset: -6px }

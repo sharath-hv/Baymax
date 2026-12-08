@@ -12,7 +12,7 @@ export default function DoctorPhoto({ width = 76, height = 92, available = false
         />
       </span>
       {available && (
-        <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -4, width: 16, height: 16, borderRadius: 8, background: '#4ade80', border: '3px solid #16171d', boxSizing: 'border-box' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -4, width: 16, height: 16, borderRadius: 8, background: '#4ade80', border: '3px solid var(--dot-ring)', boxSizing: 'border-box' }} />
       )}
     </span>
   );

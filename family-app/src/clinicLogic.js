@@ -117,7 +117,7 @@ const LABS = {
 
 // Status colours: [text, soft fill]. Calm by design: "ok" is plain grey, and only
 // "watch" (muted amber) and "urgent" (muted red) carry colour, so the eye lands on what matters.
-const TONE = { ok: ['#c9c7d6', 'rgba(255,255,255,0.06)'], watch: ['#e3c27a', 'rgba(227,194,122,0.10)'], urgent: ['#eba3a3', 'rgba(235,163,163,0.12)'] };
+const TONE = { ok: ['#48484a', 'rgba(37,34,37,0.042)'], watch: ['#b45309', 'rgba(217,119,6,0.09)'], urgent: ['#b91c1c', 'rgba(220,38,38,0.09)'] };
 const hm = h => `${Math.floor(h)} h${Math.round((h % 1) * 60) ? ' ' + Math.round((h % 1) * 60) + ' m' : ''}`;
 // Days for the log filter: Tue 1 Dec … Mon 7 Dec
 const DATES = D.map((d, i) => `${d} ${i + 1} Dec`);
@@ -162,15 +162,15 @@ export default class ClinicLogic extends React.Component {
   componentWillUnmount() { document.body.style.overflow = ''; document.removeEventListener('mousedown', this.onDoc); document.removeEventListener('keydown', this.onKey); }
   renderVals() {
     const s = this.state;
-    const SEV = [['#6f6e80', '#a3a2b5', 'rgba(255,255,255,0.06)'], ['#6f6e80', '#a3a2b5', 'rgba(255,255,255,0.06)'], ['#d4b064', '#e3c27a', 'rgba(227,194,122,0.10)'], ['#e08a8a', '#eba3a3', 'rgba(235,163,163,0.12)']];
+    const SEV = [['#8a8a8f', '#6b6b70', 'rgba(37,34,37,0.042)'], ['#8a8a8f', '#6b6b70', 'rgba(37,34,37,0.042)'], ['#d97706', '#b45309', 'rgba(217,119,6,0.09)'], ['#dc2626', '#b91c1c', 'rgba(220,38,38,0.09)']];
     const sevOf = p => s.dismissed[p.id] ? 0 : p.sev;
     const last = a => a[a.length - 1];
     const adh = p => { if (!p.rx) return null; let tk = 0, n = 0, late = 0, miss = 0; p.rx.forEach(r => r[2].forEach(x => { if (x === 3) return; n++; if (x) tk++; if (x === 2) late++; if (x === 0) miss++; })); return { tk, n, late, miss, pct: Math.round(tk / n * 100) }; };
 
     // Kamala (the demo patient) stays on top; the rest follow by urgency
-    const queue = P.slice().sort((a, b) => (b.id === 'kam') - (a.id === 'kam') || sevOf(b) - sevOf(a)).map(p => {
+    const queue = P.slice().sort((a, b) => sevOf(b) - sevOf(a) || (b.id === 'kam') - (a.id === 'kam')).map(p => {
       const v = SEV[sevOf(p)];
-      return { id: p.id, name: p.name, age: p.age, city: p.city, when: p.when, flag: s.dismissed[p.id] ? 'Reviewed · no action' : p.flag, sevC: v[0], sevT: v[1], consult: p.consult, spark: p.limited ? null : p.t, current: s.sel === p.id, short: (s.dismissed[p.id] ? 'Reviewed · no action' : p.flag).replace(/^(Urgent|Watch) · /, ''), level: ['Info', 'Info', 'Watch', 'Urgent'][sevOf(p)], bg: s.sel === p.id ? 'rgba(167,139,250,0.16)' : 'transparent', bd: s.sel === p.id ? 'rgba(167,139,250,0.45)' : 'transparent', pick: () => this.setState({ sel: p.id, lab: null, logDay: 'all', logType: 'all', editing: null, delAsk: null, planMsg: '', calling: false, sent: false, more: false, ev: false, about: false, qAll: false, flagsAll: false }) };
+      return { id: p.id, name: p.name, age: p.age, city: p.city, when: p.when, flag: s.dismissed[p.id] ? 'Reviewed · no action' : p.flag, sevC: v[0], sevT: v[1], consult: p.consult, spark: p.limited ? null : p.t, current: s.sel === p.id, short: (s.dismissed[p.id] ? 'Reviewed · no action' : p.flag).replace(/^(Urgent|Watch) · /, ''), level: ['Info', 'Info', 'Watch', 'Urgent'][sevOf(p)], bg: s.sel === p.id ? 'rgba(37,34,37,0.055)' : 'transparent', bd: 'transparent', pick: () => this.setState({ sel: p.id, lab: null, logDay: 'all', logType: 'all', editing: null, delAsk: null, planMsg: '', calling: false, sent: false, more: false, ev: false, about: false, qAll: false, flagsAll: false }) };
     });
 
     // practice overview for today
@@ -179,11 +179,11 @@ export default class ClinicLogic extends React.Component {
     const withRx = P.filter(p => p.rx), A = withRx.map(adh), tot = A.reduce((a, x) => a + x.tk, 0), all = A.reduce((a, x) => a + x.n, 0);
     const lowAdh = withRx.filter((p, i) => A[i].pct < 90).map(p => p.name.split(' ')[0]);
     const kpis = [
-      { k: 'Need a call now', n: String(urgent.length), sub: urgent.map(p => p.name).join(', ') || 'No one', tone: urgent.length ? 'urgent' : 'ok' },
+      { k: 'Need a call', n: String(urgent.length), sub: urgent.map(p => p.name).join(', ') || 'No one', tone: urgent.length ? 'urgent' : 'ok' },
       { k: 'To watch', n: String(watch.length), sub: watch.map(p => p.name).join(', ') || 'No one', tone: watch.length ? 'watch' : 'ok' },
       { k: 'Consults today', n: String(today.length), sub: today.map(p => `${p.name.split(' ')[0]} ${p.consult === 'Now' ? 'now' : p.consult.replace('Today ', '')}`).join(' · '), tone: 'plain' },
-      { k: 'Medicines taken', n: Math.round(tot / all * 100) + '%', sub: lowAdh.length ? 'Below 90%: ' + lowAdh.join(', ') : 'Everyone above 90%', tone: lowAdh.length ? 'watch' : 'ok' }
-    ].map(x => Object.assign(x, { fg: x.tone === 'urgent' ? TONE.urgent[0] : '#f4f3f8' }));
+      { k: 'Doses taken', n: Math.round(tot / all * 100) + '%', sub: lowAdh.length ? 'Below 90%: ' + lowAdh.join(', ') : 'Everyone above 90%', tone: lowAdh.length ? 'watch' : 'ok' }
+    ].map(x => Object.assign(x, { fg: x.tone === 'urgent' ? TONE.urgent[0] : '#1d1d1f' }));
 
     const p = P.find(x => x.id === s.sel) || P[1], v = SEV[sevOf(p)];
     const pt = Object.assign({}, p, { first: p.name.split(' ')[0], sevT: v[1], chipBg: v[2], flagNow: s.dismissed[p.id] ? 'Reviewed' : p.flag,
@@ -202,12 +202,12 @@ export default class ClinicLogic extends React.Component {
         { k: 'Sleep last night', now: hm(ls), st: ls < 6 ? 'Short' : 'Normal', d: `${sign(ls - p.base.s)} h vs usual ${hm(p.base.s)}`, tone: ls < 6 ? 'watch' : 'ok' },
         { k: 'Voice energy', now: lv + ' / 10', st: lv < 5 ? 'Low' : 'Normal', d: `${sign(lv - p.base.v, 0)} vs usual ${p.base.v}`, tone: lv < 5 ? 'watch' : 'ok' },
         { k: 'Medicines', now: a.pct + '%', st: a.pct < 90 ? 'Missed doses' : 'On track', d: `${a.tk} of ${a.n} doses${a.miss ? ' · ' + a.miss + ' missed' : ''}${a.late ? ' · ' + a.late + ' late' : ''}`, tone: a.pct < 90 ? 'watch' : 'ok' }
-      ].map(m => Object.assign(m, { fg: m.tone === 'none' ? '#a3a2b5' : TONE[m.tone][0], bg: m.tone === 'none' ? 'rgba(255,255,255,0.06)' : TONE[m.tone][1] }));
+      ].map(m => Object.assign(m, { fg: m.tone === 'none' ? '#6b6b70' : TONE[m.tone][0], bg: m.tone === 'none' ? 'rgba(37,34,37,0.042)' : TONE[m.tone][1] }));
       red = FLAGS.concat(Object.keys(p.red).filter(k => !FLAGS.includes(k))).map(k => {
         const r = p.red[k] || (k === 'Falls' ? ['None', 'No fall alerts this week', 'ok'] : ['Not reported', '', 'ok']);
         return { k, v: r[0], note: r[1], fg: TONE[r[2]][0], bg: TONE[r[2]][1], tone: r[2] };
       });
-      const CELL = { 1: ['✓', 'rgba(255,255,255,0.06)', '#a3a2b5', 'taken'], 2: ['L', 'rgba(227,194,122,0.12)', '#e3c27a', 'late'], 0: ['✕', 'rgba(235,163,163,0.14)', '#eba3a3', 'missed'], 3: ['·', 'transparent', '#6f6e80', 'due'] };
+      const CELL = { 1: ['✓', 'transparent', '#6b6b70', 'taken'], 2: ['L', 'rgba(217,119,6,0.108)', '#b45309', 'late'], 0: ['✕', 'rgba(220,38,38,0.105)', '#b91c1c', 'missed'], 3: ['·', 'transparent', '#8a8a8f', 'due'] };
       grid = p.rx.map(r => ({ name: r[0], time: r[1], cells: r[2].map((x, i) => ({ d: D[i], t: CELL[x][0], bg: CELL[x][1], fg: CELL[x][2], w: CELL[x][3] })) }));
       const n = s.range, k = p.age;
       const T = older(p.t, n, i => +(p.base.t + (rnd(i, k) - 0.5) * 0.3).toFixed(1));
@@ -243,9 +243,12 @@ export default class ClinicLogic extends React.Component {
     const since = (p.since || []).map(r => ({ k: r[0], v: r[1], note: r[2], fg: TONE[r[3]][0], tone: r[3] }));
 
     // Log types are categories, not status, so they all share one quiet chip; only an alert is tinted
-    const G = 'rgba(255,255,255,0.06)', N = '#c9c7d6';
-    const LT = { 'Baymax heard': ['Check-in', G, N], 'Baymax asked': ['Follow-up', G, N], 'Thermometer': ['Reading', G, N], 'Cuff': ['Reading', G, N], 'Glucometer': ['Reading', G, N], 'Medicines': ['Medicine', G, N], 'Motion': ['Alert', TONE.urgent[1], TONE.urgent[0]], 'Walks': ['Activity', G, N] };
-    const log = p.signals.map(g => { const t = LT[g[0]] || ['Note', G, '#c9c7d6']; return { w: g[2], t: t[0], bg: t[1], fg: t[2], x: g[1], s: g[0] === 'Baymax heard' || g[0] === 'Baymax asked' ? 'Baymax, summarised' : g[0] }; });
+    const G = 'rgba(37,34,37,0.042)', N = '#48484a';
+    // Each log type gets its own soft colour (tint + dark text of the same hue, 4.5:1). Red stays reserved for alerts.
+    const TC = { 'Reading': ['#dbeafe', '#1e40af'], 'Follow-up': ['#ede9fe', '#5b21b6'], 'Check-in': ['#ccfbf1', '#115e59'], 'Medicine': ['#fce7f3', '#9d174d'], 'Activity': ['#ecfccb', '#3f6212'], 'Alert': [TONE.urgent[1], TONE.urgent[0]] };
+    const tc = t => TC[t] || [G, N];
+    const LT = { 'Baymax heard': ['Check-in', ...tc('Check-in')], 'Baymax asked': ['Follow-up', ...tc('Follow-up')], 'Thermometer': ['Reading', ...tc('Reading')], 'Cuff': ['Reading', ...tc('Reading')], 'Glucometer': ['Reading', ...tc('Reading')], 'Medicines': ['Medicine', ...tc('Medicine')], 'Motion': ['Alert', ...tc('Alert')], 'Walks': ['Activity', ...tc('Activity')] };
+    const log = p.signals.map(g => { const t = LT[g[0]] || ['Note', G, '#48484a']; return { w: g[2], t: t[0], bg: t[1], fg: t[2], x: g[1], s: g[0] === 'Baymax heard' || g[0] === 'Baymax asked' ? 'Baymax, summarised' : g[0] }; });
     const types = [...new Set(log.map(r => r.t))];
     pt.logAll = log;
     pt.log = log.filter((r, i) => {
@@ -298,7 +301,7 @@ export default class ClinicLogic extends React.Component {
       setLabBox: el => { this.labBox = el; }, setLabClose: el => { this.labClose = el; },
       // calling: false, 'phone' (the patient's own phone) or 'buddy' (announced through Baymax)
       calling: s.calling, onPhone: s.calling === 'phone', onBuddy: s.calling === 'buddy',
-      phoneLabel: s.calling === 'phone' ? 'End call' : `Call ${p.name.split(' ')[0]}`,
+      phoneLabel: s.calling === 'phone' ? 'End call' : 'Call',
       buddyLabel: s.calling === 'buddy' ? 'End Baymax call' : 'Call through Baymax',
       callPhone: () => this.setState({ calling: s.calling === 'phone' ? false : 'phone', more: false }),
       callBuddy: () => this.setState({ calling: s.calling === 'buddy' ? false : 'buddy', more: false }),
@@ -321,7 +324,7 @@ export default class ClinicLogic extends React.Component {
         const n = p.signals.filter(g => { const sp = daysOf(g[2]); return sp && i >= sp[0] && i <= sp[1]; }).length;
         return { v: String(i), dow: d, num: String(i + 1), aria: `${DATES[i]}, ${n ? n + (n === 1 ? ' entry' : ' entries') : 'nothing logged'}`, n };
       }).reverse()).map(t => Object.assign(t, { on: s.logDay === t.v, pick: () => this.setState({ logDay: t.v }) })),
-      typeChips: ['all'].concat(types).map(t => ({ t, label: t === 'all' ? 'All' : t, on: s.logType === t, pick: () => this.setState({ logType: t }) })),
+      typeChips: ['all'].concat(types).map(t => ({ t, label: t === 'all' ? 'All' : t, dot: t === 'all' ? null : tc(t)[1], on: s.logType === t, pick: () => this.setState({ logType: t }) })),
       setLogDay: e => this.setState({ logDay: e.target.value }), setLogType: e => this.setState({ logType: e.target.value }),
       clearLog: () => this.setState({ logDay: 'all', logType: 'all' })
     };

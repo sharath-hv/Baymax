@@ -5,61 +5,67 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ACKO Clinic portal</title>
     <style>
-      /* Night-glass ground, same palette as the family app */
-      html, body { margin: 0; background: #07080d; color-scheme: dark }
-      body {
-        background:
-          radial-gradient(700px 480px at 12% -8%, rgba(124,92,255,0.16), rgba(124,92,255,0) 70%),
-          radial-gradient(640px 460px at 92% 12%, rgba(56,189,248,0.05), rgba(56,189,248,0) 70%),
-          radial-gradient(800px 600px at 60% 110%, rgba(124,92,255,0.08), rgba(124,92,255,0) 70%),
-          #07080d;
-        background-attachment: fixed;
-      }
-      a { color: #c4b5fd } a:hover { color: #ddd6fe }
+      /* Light ground, same as the family app's light theme. Flat colour, no gradients. */
+      html, body { margin: 0; background: #f4f4f5; color: #1d1d1f; color-scheme: light }
+      :root { --dot-ring: #ffffff }
+      a { color: #0066cc } a:hover { color: #004f9e; text-decoration: underline; text-underline-offset: 2px }
+      /* Text links look like links: blue, underlined on hover */
+      .cl-root button[style*="color: rgb(0, 102, 204)"]:hover { text-decoration: underline; text-underline-offset: 2px; color: #004f9e !important }
+      .cl-root button[style*="color: rgb(0, 102, 204)"]::after { display: none }
+      /* Compact buttons keep a 44px hit area */
+      .cl-root button::before { content: ''; position: absolute; inset: -4px 0 }
       button, input, select, textarea { font: inherit; color: inherit }
-      button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px }
-      input::placeholder, textarea::placeholder { color: #8b8a9b }
+      button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #1d1d1f; outline-offset: 2px }
+      input::placeholder, textarea::placeholder { color: #737378 }
       /* iOS-style press */
-      button { transition: transform .15s ease, filter .15s ease, background .2s; -webkit-tap-highlight-color: transparent }
+      button { transition: transform 100ms ease-out, filter 100ms ease-out, background .2s; -webkit-tap-highlight-color: transparent }
       button:active { transform: scale(0.97); filter: brightness(0.92) }
       @media (prefers-reduced-motion: reduce) { button { transition: none } button:active { transform: none } }
       /* Hover: a soft light layer over every clickable thing (mouse and trackpad only) */
       button { position: relative }
-      button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255,255,255,0.07); opacity: 0; pointer-events: none; transition: opacity .15s ease }
+      button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(37,34,37,0.05); opacity: 0; pointer-events: none; transition: opacity .15s ease }
       @media (hover: hover) {
         button:not(:disabled):hover::after { opacity: 1 }
         button.cl-cta:not(:disabled):hover { filter: brightness(0.93) }
         button.cl-cta::after { display: none }
-        nav[aria-label="Switch view"] a:not([aria-current]):hover { background: rgba(255,255,255,0.08) !important; color: #f4f3f8 !important }
-        input:hover, textarea:hover, select:hover { border-color: rgba(255,255,255,0.34) !important }
-        input:hover::placeholder { color: #a3a2b5 }
+        input:hover, textarea:hover, select:hover { border-color: rgba(37,34,37,0.30) !important }
+        input:hover::placeholder { color: #58585d }
       }
-      nav[aria-label="Switch view"] a { transition: background .15s ease, color .15s ease }
-      @media (prefers-reduced-motion: reduce) { button::after, nav[aria-label="Switch view"] a { transition: none } }
-      nav li button[aria-current] { background: rgba(167,139,250,0.16) }
+      @media (prefers-reduced-motion: reduce) { button::after { transition: none } }
+      nav li button[aria-current] { background: rgba(37,34,37,0.05) }
 
-      /* Layout at different screen widths (inline styles set the wide-screen layout) */
-      .cl-shell { grid-template-columns: 340px minmax(0, 1fr); align-items: start }
+      /* Layout: grey sidebar on the left, the work sits in a white rounded panel (ACKO partner-portal style) */
+      .cl-shell { grid-template-columns: 288px minmax(0, 1fr); align-items: start }
+      .cl-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) }
       .cl-charts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-      .cl-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)) }
-      .cl-two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start }
-      .cl-two > *, .cl-charts > *, .cl-metrics > * { min-width: 0 }
-      @media (max-width: 1400px) { .cl-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
-      @media (max-width: 1240px) { .cl-two { grid-template-columns: minmax(0, 1fr) } }
+      .cl-facts { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+      .cl-two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: stretch }
+      .cl-two > section, .cl-two > div > section { height: 100%; box-sizing: border-box }
+      .cl-two > *, .cl-charts > *, .cl-metrics > *, .cl-facts > * { min-width: 0 }
+      .cl-side::-webkit-scrollbar, .cl-tabs::-webkit-scrollbar { width: 0; height: 0 }
+      /* Wide screens: the sidebar stays put while the patient scrolls */
+      @media (min-width: 1001px) {
+        .cl-side { position: sticky; top: 0; height: 100vh; overflow-y: auto }
+      }
+      @media (max-width: 1280px) { .cl-facts { grid-template-columns: repeat(3, minmax(0, 1fr)) } .cl-main { padding: 32px 32px 64px !important } }
+      @media (max-width: 1200px) { .cl-two { grid-template-columns: minmax(0, 1fr) } .cl-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
       @media (max-width: 1000px) {
         .cl-shell { grid-template-columns: 1fr }
+        .cl-side { padding-bottom: 8px !important }
         .cl-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important }
-        .cl-search { order: 3; flex-basis: 100% !important; max-width: none !important }
+        .cl-panel { margin: 0 8px 8px !important }
       }
       @media (max-width: 640px) {
         .cl-charts { grid-template-columns: 1fr }
-        .cl-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+        .cl-metrics { grid-template-columns: 1fr }
+        .cl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+        .cl-topbar { padding: 12px 16px !important }
+        .cl-crumb { display: none !important }
+        .cl-who { display: none !important }
         .cl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important }
         .cl-rx { grid-template-columns: 1fr !important }
-        .cl-shell { padding: 8px 16px 32px !important; gap: 24px !important }
-        .cl-top { padding: 12px 16px !important }
-        .cl-who { display: none }
-        .cl-tabs button { padding: 0 11px !important }
+        .cl-main { padding: 24px 16px 40px !important; gap: 32px !important }
+        .cl-tabs { gap: 16px !important }
         .cl-lab { padding: 14px 16px !important; gap: 12px !important; align-items: flex-start !important }
         .cl-lab-d { display: none !important }
         .cl-lab-m { display: inline-flex !important }

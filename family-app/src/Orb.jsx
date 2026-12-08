@@ -14,6 +14,13 @@ function mix(t) {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f].map(Math.round);
 }
 const PAL = Array.from({ length: BUCKETS }, (_, i) => mix(i / (BUCKETS - 1)));
+// Light theme: deeper ink so the mesh reads on a pale ground (cyan → violet → indigo)
+const STOPS_L = [[2, 132, 199], [91, 63, 224], [75, 47, 176]];
+const PAL_L = Array.from({ length: BUCKETS }, (_, i) => {
+  const x = Math.min(0.999, i / (BUCKETS - 1)) * 2, k = Math.floor(x), f = x - k, a = STOPS_L[k], b = STOPS_L[k + 1];
+  return [0, 1, 2].map(n => Math.round(a[n] + (b[n] - a[n]) * f));
+});
+const AMBER = [214, 140, 0]; // Buddy yellow, darkened for the light theme
 
 // a fixed cloud of particles around the sphere
 const DOTS = Array.from({ length: 170 }, (_, i) => {
@@ -69,8 +76,10 @@ export default function Orb({ state = 'idle', calm = false, onClick, label }) {
         }
       }
 
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineWidth = 0.55;
+      const light = document.documentElement.dataset.theme === 'light';
+      const pal = light ? PAL_L : PAL;
+      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+      ctx.lineWidth = light ? 0.6 : 0.55;
       const colourOf = (x, y) => Math.max(0, Math.min(BUCKETS - 1, Math.round(((x - cx) + (y - cy)) / (2.1 * R) * (BUCKETS - 1) + (BUCKETS - 1) / 2)));
       for (let pass = 0; pass < 2; pass++) {          // pass 0: back of sphere (dim), pass 1: front
         const paths = PAL.map(() => new Path2D());
@@ -85,15 +94,15 @@ export default function Orb({ state = 'idle', calm = false, onClick, label }) {
           if (j < LON) seg(k, k + 3);
           if (i < LAT) seg(k, k + (LON + 1) * 3);
         }
-        const a = pass ? 0.5 : 0.1;
-        paths.forEach((p, i) => { const c = PAL[i]; ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`; ctx.stroke(p); });
+        const a = light ? (pass ? 0.55 : 0.12) : (pass ? 0.5 : 0.1);
+        paths.forEach((p, i) => { const c = pal[i]; ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`; ctx.stroke(p); });
       }
 
       // tiny bright points where the grid lines cross, on the front
       for (let i = 1; i < LAT; i += 3) for (let j = 0; j < LON; j += 3) {
         const k = (i * (LON + 1) + j) * 3; if (P[k + 2] < 0.1) continue;
-        const c = PAL[colourOf(P[k], P[k + 1])];
-        ctx.fillStyle = `rgba(${Math.min(255, c[0] + 80)},${Math.min(255, c[1] + 80)},${Math.min(255, c[2] + 40)},0.5)`;
+        const c = pal[colourOf(P[k], P[k + 1])];
+        ctx.fillStyle = light ? `rgba(${c[0]},${c[1]},${c[2]},0.6)` : `rgba(${Math.min(255, c[0] + 80)},${Math.min(255, c[1] + 80)},${Math.min(255, c[2] + 40)},0.5)`;
         ctx.fillRect(P[k] - 0.6, P[k + 1] - 0.6, 1.2, 1.2);
       }
 
@@ -101,7 +110,7 @@ export default function Orb({ state = 'idle', calm = false, onClick, label }) {
       for (const d of DOTS) {
         const a = d.a + t * 0.05 * (d.k % 2 ? 1 : -1), rr = R * (d.d + 0.02 * Math.sin(t * 1.3 + d.p) * amp);
         const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
-        const c = d.y ? YELLOW : PAL[colourOf(x, y)], tw = (d.y ? 0.45 : 0.25) + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 + d.p));
+        const c = d.y ? (light ? AMBER : YELLOW) : pal[colourOf(x, y)], tw = (d.y ? 0.45 : 0.25) + 0.4 * (0.5 + 0.5 * Math.sin(t * 2 + d.p));
         ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${tw})`;
         ctx.beginPath(); ctx.arc(x, y, d.s, 0, 6.283); ctx.fill();
       }

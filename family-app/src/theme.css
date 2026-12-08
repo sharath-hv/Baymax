@@ -1,0 +1,282 @@
+/* Colours for the family app. Dark ("night glass") is the default.
+   Light: cool blue-grey ground, white glass cards, charcoal text and pill buttons.
+   Purple stays out of the controls; Baymax yellow is kept for Baymax itself.
+   Made by swapping each colour in App.jsx and logic.js for a variable; the dark values are the original colours. */
+:root {
+  --tab-on-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+  --tab-off-fg: #c3c8d4;
+  --tab-on-fg: #ffffff;
+  --user-bubble-fg: #eef0f5;
+  --user-bubble-bg: rgba(255,255,255,0.12);
+  --home-top: transparent;
+  --chart-amber: #e6c46a;
+  --dot-ring: #16171d;
+  --marker-bd: #07080d;
+  --nb-bg: #eceef3;
+  --nb-fg: #0b0b12;
+  --nb-bd: transparent;
+  --nb-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  --field-bg: rgba(255,255,255,0.08);
+  --field-bd: rgba(255,255,255,0.16);
+  --mic-shadow: none;
+  --home-sheet: linear-gradient(180deg, rgba(22,25,34,0.92) 0%, rgba(15,17,24,0.82) 320px);
+  --warn-cta-bg: #eceef3;
+  --warn-cta-fg: #0b0b12;
+  --warn-cta-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  --story-bg: rgba(255,255,255,0.06);
+  --story-bd: rgba(255,255,255,0.10);
+  --talk-glow: none;
+  --device-glow: none;
+  --tab-on-bg: rgba(255,255,255,0.14);
+  --chip2-bd: rgba(255,255,255,0.18);
+  --chip2-bg: rgba(255,255,255,0.05);
+  --good-bg: rgba(74,222,128,0.12);
+  --good-bd: rgba(74,222,128,0.35);
+  --rep-bg: rgba(52,211,153,0.08);
+  --rep-bd: rgba(52,211,153,0.30);
+  --info-bg: rgba(103,232,249,0.12);
+  --info-bd: rgba(103,232,249,0.35);
+  --act-ok-bg: rgba(74,222,128,0.10);
+  --act-watch-bg: rgba(251,191,36,0.10);
+  --act-ok-bd: rgba(74,222,128,0.35);
+  --act-watch-bd: rgba(251,191,36,0.35);
+  --bubble-bg: rgba(255,255,255,0.07);
+  --bubble-bd: rgba(255,255,255,0.12);
+  --sel-bg: rgba(255,255,255,0.14);
+  --sel-bd: rgba(255,255,255,0.32);
+  --chip-bg: rgba(255,255,255,0.04);
+  --chip-bd: rgba(255,255,255,0.12);
+  --mic-on-bg: rgba(103,232,249,0.10);
+  --mic-off-bg: rgba(251,191,36,0.12);
+  --mic-on-bd: rgba(103,232,249,0.35);
+  --mic-off-bd: rgba(251,191,36,0.4);
+  --lg-cyan: #67e8f9;
+  --lg-amber: #fbbf24;
+  --lg-green: #4ade80;
+  --lg-note: #e2e8f0;
+  --bad: #fca5a5;
+  --bad-2: #e59a9a;
+  --band: rgba(255,255,255,0.10);
+  --bar-bg: rgba(10,11,18,0.92);
+  --body: #c3c8d4;
+  --btn2-bd: rgba(255,255,255,0.20);
+  --btn2-bg: rgba(255,255,255,0.10);
+  --btn2-inset: inset 0 1px 0 rgba(255,255,255,0.14);
+  --btn2-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+  --cta-bg: #eceef3;
+  --cta-fg: #0b0b12;
+  --cta-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+  --cyan: #8ec5d6;
+  --cyan-2: #a5f3fc;
+  --fab-item: #262a35;
+  --faint: #8a91a3;
+  --float-bd: rgba(255,255,255,0.10);
+  --float-bg: rgba(17,20,28,0.78);
+  --float-shadow: inset 0 0.5px 0 rgba(255,255,255,0.10), 0 12px 32px rgba(0,0,0,0.40);
+  --glass-bd: rgba(255,255,255,0.10);
+  --glass-bg: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.045));
+  --glass-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 24px rgba(0,0,0,0.20);
+  --ground: #07080d;
+  --ink: #eef0f5;
+  --k-012: rgba(0,0,0,0.12);
+  --k-018: rgba(0,0,0,0.18);
+  --k-chk: #c3c8d4;
+  --k-walk: #b5c98a;
+  --link: #eef0f5;
+  --link-2: #eef0f5;
+  --meta: #a3a9b8;
+  --ok: #86efac;
+  --ok-2: #86c9a0;
+  --ok-3: #a7f3d0;
+  --on-ink: #0b0b12;
+  --scrim: rgba(3,3,8,0.8);
+  --dial-scrim: rgba(7,8,13,0.55);
+  --scrim2: rgba(3,3,8,0.7);
+  --sheet-bd: rgba(255,255,255,0.14);
+  --sheet-bg: linear-gradient(180deg, #11141c 0%, #0b0d14 240px);
+  --sheet-shadow: 0 -16px 36px rgba(0,0,0,0.40);
+  --sheet-solid: #11141c;
+  --sheet-fill: rgba(255,255,255,0.08);
+  --sub: #b0b6c4;
+  --switch-off: rgba(120,120,128,0.36);
+  --text: #eef0f5;
+  --text-2: #e2e5ec;
+  --text-3: #d8dce5;
+  --w-004: rgba(255,255,255,0.04);
+  --w-005: rgba(255,255,255,0.05);
+  --w-006: rgba(255,255,255,0.06);
+  --w-007: rgba(255,255,255,0.07);
+  --w-008: rgba(255,255,255,0.08);
+  --w-010: rgba(255,255,255,0.10);
+  --w-012: rgba(255,255,255,0.12);
+  --w-013: rgba(255,255,255,0.13);
+  --w-014: rgba(255,255,255,0.14);
+  --w-016: rgba(255,255,255,0.16);
+  --w-018: rgba(255,255,255,0.18);
+  --w-022: rgba(255,255,255,0.22);
+  --w-025: rgba(255,255,255,0.25);
+  --warn: #fcd34d;
+  --warn-2: #e6c46a;
+  --warn-3: #d6b45a;
+  --mic-bg: #eceef3;
+  --mic-fg: #0b0b12;
+  --tl-ev: #d8dce5;
+}
+[data-theme="light"] {
+  --tab-on-shadow: 0 1px 3px rgba(0,0,0,0.10), 0 0 0 0.5px rgba(0,0,0,0.05);
+  --tab-off-fg: #58585d;
+  --tab-on-fg: #1d1d1f;
+  --user-bubble-fg: #1d1d1f;
+  --user-bubble-bg: #e4e4e7;
+  --home-top: rgba(222,235,247,0.70);
+  --chart-amber: #f2b632;
+  --dot-ring: #ffffff;
+  --marker-bd: #ffffff;
+  --nb-bg: #ffffff;
+  --nb-fg: #1d1d1f;
+  --nb-bd: #1d1d1f;
+  --nb-shadow: none;
+  --field-bg: rgba(255,255,255,0.80);
+  --field-bd: rgba(37,34,37,0.15);
+  --mic-shadow: none;
+  --home-sheet: rgba(248,250,253,0.80);
+  --warn-cta-bg: #1d1d1f;
+  --warn-cta-fg: #ffffff;
+  --warn-cta-shadow: none;
+  --story-bg: rgba(255,255,255,0.66);
+  --story-bd: rgba(37,34,37,0.08);
+  --talk-glow: none;
+  --device-glow: none;
+  --tab-on-bg: #ffffff;
+  --chip2-bd: rgba(37,34,37,0.13);
+  --chip2-bg: rgba(255,255,255,0.70);
+  --good-bg: rgba(236,245,238,0.66);
+  --good-bd: rgba(21,128,61,0.16);
+  --rep-bg: rgba(236,245,238,0.66);
+  --rep-bd: rgba(21,128,61,0.16);
+  --info-bg: rgba(231,243,247,0.66);
+  --info-bd: rgba(14,106,133,0.16);
+  --act-ok-bg: rgba(236,245,238,0.66);
+  --act-watch-bg: rgba(251,242,225,0.70);
+  --act-ok-bd: rgba(21,128,61,0.16);
+  --act-watch-bd: rgba(166,110,0,0.16);
+  --bubble-bg: rgba(255,255,255,0.80);
+  --bubble-bd: rgba(37,34,37,0.12);
+  --sel-bg: rgba(37,34,37,0.07);
+  --sel-bd: rgba(37,34,37,0.36);
+  --chip-bg: rgba(255,255,255,0.70);
+  --chip-bd: rgba(37,34,37,0.13);
+  --mic-on-bg: rgba(231,243,247,0.66);
+  --mic-off-bg: rgba(251,242,225,0.70);
+  --mic-on-bd: rgba(14,106,133,0.16);
+  --mic-off-bd: rgba(166,110,0,0.18);
+  --lg-cyan: #0e7490;
+  --lg-amber: #b45309;
+  --lg-green: #15803d;
+  --lg-note: #58585d;
+  --bad: #b91c1c;
+  --bad-2: #b91c1c;
+  --band: rgba(37,34,37,0.07);
+  --bar-bg: rgba(255,255,255,0.96);
+  --body: #48484a;
+  --btn2-bd: rgba(37,34,37,0.16);
+  --btn2-bg: #ffffff;
+  --btn2-inset: none;
+  --btn2-shadow: none;
+  --cta-bg: #1d1d1f;
+  --cta-fg: #ffffff;
+  --cta-shadow: none;
+  --cyan: #0e7490;
+  --cyan-2: #0e7490;
+  --fab-item: #ffffff;
+  --faint: #737378;
+  --float-bd: rgba(37,34,37,0.12);
+  --float-bg: rgba(255,255,255,0.74);
+  --float-shadow: 0 4px 16px rgba(37,34,37,0.07);
+  --glass-bd: rgba(255,255,255,0.80);
+  --glass-bg: rgba(255,255,255,0.68);
+  --glass-shadow: 0 0 0 0.5px rgba(37,34,37,0.10), 0 4px 16px rgba(37,34,37,0.04);
+  --ground: #f2f6fa;
+  --ink: #1d1d1f;
+  --k-012: rgba(37,34,37,0.042);
+  --k-018: rgba(37,34,37,0.063);
+  --k-chk: #58585d;
+  --k-walk: #4d7c0f;
+  --link: #1d1d1f;
+  --link-2: #1d1d1f;
+  --meta: #6b6b70;
+  --ok: #15803d;
+  --ok-2: #15803d;
+  --ok-3: #15803d;
+  --on-ink: #ffffff;
+  --scrim: rgba(242,246,250,0.92);
+  --dial-scrim: rgba(242,246,250,0.55);
+  --scrim2: rgba(37,34,37,0.32);
+  --sheet-bd: rgba(37,34,37,0.10);
+  --sheet-bg: #f2f6fa;
+  --sheet-shadow: 0 -10px 28px rgba(37,34,37,0.06);
+  --sheet-solid: #ffffff;
+  --sheet-fill: #f0f0f2;
+  --sub: #58585d;
+  --switch-off: rgba(120,120,128,0.24);
+  --text: #1d1d1f;
+  --text-2: #3a3a3c;
+  --text-3: #3a3a3c;
+  --w-004: rgba(37,34,37,0.028);
+  --w-005: rgba(37,34,37,0.035);
+  --w-006: rgba(37,34,37,0.042);
+  --w-007: rgba(37,34,37,0.049);
+  --w-008: rgba(37,34,37,0.056);
+  --w-010: rgba(37,34,37,0.07);
+  --w-012: rgba(37,34,37,0.084);
+  --w-013: rgba(37,34,37,0.091);
+  --w-014: rgba(37,34,37,0.098);
+  --w-016: rgba(37,34,37,0.112);
+  --w-018: rgba(37,34,37,0.126);
+  --w-022: rgba(37,34,37,0.154);
+  --w-025: rgba(37,34,37,0.175);
+  --warn: #b45309;
+  --warn-2: #b45309;
+  --warn-3: #b45309;
+  --mic-bg: #1d1d1f;
+  --mic-fg: #ffffff;
+  --tl-ev: #e4e4e7;
+}
+
+/* Page-level pieces for the light look */
+[data-theme="light"] body, [data-theme="light"] html { background: #f2f6fa; color-scheme: light }
+[data-theme="light"] .stage { background: #f2f6fa }
+[data-theme="light"] a { color: #1d1d1f }
+[data-theme="light"] input::placeholder { color: #736e72 }
+[data-theme="light"] button:focus-visible, [data-theme="light"] input:focus-visible { outline-color: #1d1d1f }
+[data-theme="light"] .orb-halo { display: none }
+
+
+/* ---------- Moving light behind the glass ----------
+   Four soft colour pools drift slowly behind every screen, so the frosted cards show depth.
+   Two layers (::before, ::after) move on different timings. Still for anyone who prefers reduced motion. */
+:root {
+  --aur-1: rgba(70,110,190,0.12); --aur-2: rgba(56,140,200,0.08); --aur-3: rgba(255,210,63,0.035); --aur-4: rgba(90,100,160,0.08);
+}
+[data-theme="light"] {
+  --aur-1: rgba(186,230,253,0.45); --aur-2: rgba(165,243,252,0.28); --aur-3: rgba(187,247,208,0.22); --aur-4: rgba(199,210,254,0.30);
+}
+.aurora { position: relative; isolation: isolate; overflow: hidden; overflow: clip }
+.aurora::before, .aurora::after {
+  content: ""; position: absolute; inset: -25%; z-index: -1; pointer-events: none; will-change: transform;
+}
+.aurora::before {
+  background:
+    radial-gradient(34% 30% at 22% 18%, var(--aur-1), transparent 70%),
+    radial-gradient(30% 26% at 78% 62%, var(--aur-2), transparent 70%);
+  animation: aur-a 40s ease-in-out infinite alternate;
+}
+.aurora::after {
+  background:
+    radial-gradient(28% 24% at 70% 22%, var(--aur-3), transparent 70%),
+    radial-gradient(32% 28% at 28% 80%, var(--aur-4), transparent 70%);
+  animation: aur-b 52s ease-in-out infinite alternate;
+}
+@keyframes aur-a { 0% { transform: translate(0, 0) rotate(0deg) } 50% { transform: translate(8%, 6%) rotate(12deg) } 100% { transform: translate(-6%, 10%) rotate(-8deg) } }
+@keyframes aur-b { 0% { transform: translate(0, 0) scale(1) } 50% { transform: translate(-8%, -5%) scale(1.08) } 100% { transform: translate(6%, -9%) scale(0.95) } }
+@media (prefers-reduced-motion: reduce) { .aurora::before, .aurora::after { animation: none } }
