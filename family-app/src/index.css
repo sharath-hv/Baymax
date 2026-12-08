@@ -1,0 +1,66 @@
+/* Global styles, taken from design/buddy-2/App.dc.html */
+html, body { margin: 0; background: #07080d; }
+/* The view switch sits on top; the app fills the rest of the window. */
+#root { height: 100dvh; display: flex; flex-direction: column; }
+/* The night-glass glow spans the whole window, placed around the centred app column. */
+.stage {
+  flex: 1; min-height: 0; display: flex; justify-content: center; overflow: hidden;
+  background:
+    radial-gradient(380px 300px at calc(50% - 148px) -4%, rgba(124,92,255,0.40), rgba(124,92,255,0) 70%),
+    radial-gradient(340px 280px at calc(50% + 195px) 30%, rgba(56,189,248,0.16), rgba(56,189,248,0) 70%),
+    radial-gradient(420px 360px at 50% 110%, rgba(124,92,255,0.22), rgba(124,92,255,0) 70%),
+    #07080d;
+}
+a { color: #c4b5fd } a:hover { color: #ddd6fe }
+button, input { font: inherit; color: inherit }
+/* iOS-style press: buttons shrink slightly and dim while held */
+button { transition: transform .15s ease, filter .15s ease; -webkit-tap-highlight-color: transparent }
+button:active { transform: scale(0.97); filter: brightness(0.92) }
+button[tabindex="-1"]:active { transform: none; filter: none }
+@media (prefers-reduced-motion: reduce) { button { transition: none } button:active { transform: none } }
+h1, h2, h3, p { margin: 0 }
+input::placeholder { color: #9a99ad }
+.scr { scrollbar-width: none } .scr::-webkit-scrollbar { display: none }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+button:focus-visible, input:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px }
+
+/* No phone frame: the app is full height, and on wide screens its column stays phone-width
+   so cards and the bottom menu don't stretch. */
+.phone { width: 100%; max-width: 560px; height: 100%; }
+
+h1, h2, h3 { line-height: 1.25 }
+
+/* ---------- Buddy's AI orb (Home hero) ---------- */
+.orb-btn {
+  --size: min(240px, 32dvh, 62vw);
+  position: relative; width: var(--size); height: var(--size); padding: 0; border: 0; border-radius: 50%;
+  background: none; cursor: pointer; display: grid; place-items: center; flex: none;
+}
+.orb-btn:focus-visible { outline-offset: 8px }
+/* soft aurora light behind the mesh */
+.orb-halo {
+  position: absolute; inset: -6%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(124,92,255,0.34), rgba(56,189,248,0.14) 60%, rgba(7,8,13,0) 100%);
+  filter: blur(22px); animation: orb-breathe 7s ease-in-out infinite; pointer-events: none;
+}
+.orb-ring { position: absolute; inset: 8%; border-radius: 50%; border: 2px solid rgba(103,232,249,0.55); opacity: 0 }
+.orb-canvas { position: absolute; inset: -22%; width: 144%; height: 144%; display: block; pointer-events: none }
+
+.orb-btn[data-state="listening"] .orb-ring { animation: ring 2s ease-out infinite }
+.orb-btn[data-state="listening"] .orb-ring.r2 { animation-delay: 1s }
+.orb-btn[data-calm="true"] .orb-halo { opacity: .8 }
+
+@keyframes orb-breathe { 0%, 100% { opacity: .75; transform: scale(1) } 50% { opacity: 1; transform: scale(1.06) } }
+
+@keyframes sway { 0%, 100% { transform: rotateX(-14deg) rotateY(-30deg) translateY(0) } 50% { transform: rotateX(-8deg) rotateY(22deg) translateY(-8px) } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes ring { 0% { transform: scale(.8); opacity: .7 } 100% { transform: scale(1.7); opacity: 0 } }
+@keyframes wave { 0%, 100% { transform: scaleY(.3) } 50% { transform: scaleY(1) } }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.9) } to { opacity: 1; transform: none } }
+@keyframes breathe { 0%, 100% { opacity: .55; transform: scale(1) } 50% { opacity: .9; transform: scale(1.08) } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+
+/* Green "online" dot in the device page tag */
+.live-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,0.8) }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #4ade80; animation: ring 2s ease-out infinite }
+

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buddy 2.0 research and direction</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1200px; height: 1900px; box-sizing: border-box; padding: 64px; background: radial-gradient(700px 500px at 0% 0%, rgba(124,92,255,0.30), rgba(124,92,255,0) 70%), radial-gradient(600px 500px at 100% 40%, rgba(56,189,248,0.12), rgba(56,189,248,0) 70%), #07080d; color: #f4f3f8; font-family: 'Euclid Circular B', Figtree, system-ui, sans-serif; font-size: 16px; display: flex; flex-direction: column; gap: 44px">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px">
+<div>
+<div style="font-size: 14px; color: #a3a2b5">Baymax · Ackathon 2026</div>
+<h1 style="margin: 8px 0 0; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 56px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.02">Buddy 2.0. <span style="color: #a78bfa">The app is the robot.</span></h1>
+<p style="margin: 16px 0 0; max-width: 720px; font-size: 18px; line-height: 1.55; color: #d6d4e0">The family app stops being a dashboard about a device. It becomes Buddy itself: the same eyes, the same voice and the same first-person honesty Amma hears at home, now talking to Karthik.</p>
+</div>
+<div style="flex: none; width: 150px; height: 150px; border-radius: 75px; background: radial-gradient(circle at 50% 35%, #1b1c24, #050507); border: 6px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 18px; box-shadow: 0 0 60px rgba(255,210,63,0.25)">
+<span style="width: 34px; height: 17px; border-radius: 0 0 17px 17px; background: #ffd23f; box-shadow: 0 0 14px rgba(255,210,63,0.8)"></span>
+<span style="width: 34px; height: 17px; border-radius: 0 0 17px 17px; background: #ffd23f; box-shadow: 0 0 14px rgba(255,210,63,0.8)"></span>
+</div>
+</div>
+
+<div>
+<h2 style="margin: 0 0 18px; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 28px; font-weight: 500">How others do it, and what we take</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="border-radius: 22px; padding: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)">
+<div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">Ultrahuman</div>
+<div style="font-size: 14px; color: #c9c7d6; margin-top: 8px; line-height: 1.5">Emerald redesign puts the UltraSphere engine on the home screen, turning data into "Next Best Actions". AI gets its own tab.</div>
+<div style="font-size: 14px; color: #fcd34d; margin-top: 12px; line-height: 1.45"><strong>We take:</strong> one clear next step at the top of Now, not a wall of charts.</div>
+</div>
+<div style="border-radius: 22px; padding: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)">
+<div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">Oura</div>
+<div style="font-size: 14px; color: #c9c7d6; margin-top: 8px; line-height: 1.5">Three tabs: Today, Vitals, My Health. Each metric shows your own baseline range so shifts stand out.</div>
+<div style="font-size: 14px; color: #fcd34d; margin-top: 12px; line-height: 1.45"><strong>We take:</strong> every vital drawn against Amma's normal band, never a population average.</div>
+</div>
+<div style="border-radius: 22px; padding: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)">
+<div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">Google Home</div>
+<div style="font-size: 14px; color: #c9c7d6; margin-top: 8px; line-height: 1.5">Gemini redesign: an "Ask Home" bar on every screen, plus Home, Activity and Automations tabs.</div>
+<div style="font-size: 14px; color: #fcd34d; margin-top: 12px; line-height: 1.45"><strong>We take:</strong> an "Ask Buddy" bar at the top of Home, Journal as activity, Routine as automations.</div>
+</div>
+<div style="border-radius: 22px; padding: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)">
+<div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">Apple Home</div>
+<div style="font-size: 14px; color: #c9c7d6; margin-top: 8px; line-height: 1.5">Categories with live status sit at the top; accessories are colour-coded tiles you can resize.</div>
+<div style="font-size: 14px; color: #fcd34d; margin-top: 12px; line-height: 1.45"><strong>We take:</strong> glanceable device tiles for battery, mic, volume and signal.</div>
+</div>
+<div style="border-radius: 22px; padding: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)">
+<div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">ElliQ</div>
+<div style="font-size: 14px; color: #c9c7d6; margin-top: 8px; line-height: 1.5">A companion robot that starts conversations, with a caregiver app for calls, messages, reminders and wellbeing updates.</div>
+<div style="font-size: 14px; color: #fcd34d; margin-top: 12px; line-height: 1.45"><strong>We take:</strong> a character that speaks first. Its family app is a utility; ours has the same personality.</div>
+</div>
+<div style="border-radius: 22px; padding: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)">
+<div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">Gemini Live</div>
+<div style="font-size: 14px; color: #c9c7d6; margin-top: 8px; line-height: 1.5">Free-flowing voice: interrupt any time and ask follow-ups, like talking to a friend.</div>
+<div style="font-size: 14px; color: #fcd34d; margin-top: 12px; line-height: 1.45"><strong>We take:</strong> voice-first answers that arrive with a small chart, so you hear it and see it.</div>
+</div>
+</div>
+<div style="margin-top: 16px; padding: 18px 22px; border-radius: 18px; background: rgba(167,139,250,0.12); border: 1px solid rgba(167,139,250,0.3); font-size: 16px; line-height: 1.5"><strong style="font-weight: 600; color: #ddd6fe">The gap:</strong> health apps have data without character, companion robots have character without useful data. Buddy 2.0 joins them in one voice.</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div>
+<h2 style="margin: 0 0 18px; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 28px; font-weight: 500">Five principles</h2>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 14px"><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; color: #a78bfa; width: 22px">1</span><div><strong style="font-weight: 600">One character everywhere.</strong> <span style="color: #c9c7d6">Same eyes, same voice, first person. The app never talks about "the device".</span></div></div>
+<div style="display: flex; gap: 14px"><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; color: #a78bfa; width: 22px">2</span><div><strong style="font-weight: 600">Answer first, chart second.</strong> <span style="color: #c9c7d6">A sentence Karthik can act on, with the data underneath to back it.</span></div></div>
+<div style="display: flex; gap: 14px"><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; color: #a78bfa; width: 22px">3</span><div><strong style="font-weight: 600">Her normal, not the average.</strong> <span style="color: #c9c7d6">Every reading sits on Amma's own baseline band.</span></div></div>
+<div style="display: flex; gap: 14px"><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; color: #a78bfa; width: 22px">4</span><div><strong style="font-weight: 600">Talk or tap, both work.</strong> <span style="color: #c9c7d6">"Log BP 128 over 82" does the same as the form.</span></div></div>
+<div style="display: flex; gap: 14px"><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; color: #a78bfa; width: 22px">5</span><div><strong style="font-weight: 600">Calm and honest.</strong> <span style="color: #c9c7d6">Never alarmist, says when it's unsure, and never shares what Amma didn't agree to.</span></div></div>
+</div>
+</div>
+<div>
+<h2 style="margin: 0 0 18px; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 28px; font-weight: 500">Buddy's moods</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="text-align: center"><div style="height: 96px; border-radius: 48px; background: #050507; border: 4px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 10px"><span style="width: 22px; height: 11px; border-radius: 0 0 11px 11px; background: #ffd23f"></span><span style="width: 22px; height: 11px; border-radius: 0 0 11px 11px; background: #ffd23f"></span></div><div style="font-size: 13px; color: #c9c7d6; margin-top: 8px">Calm</div></div>
+<div style="text-align: center"><div style="height: 96px; border-radius: 48px; background: #050507; border: 4px solid #67e8f9; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 0 24px rgba(103,232,249,0.4)"><span style="width: 18px; height: 24px; border-radius: 50%; background: #ffd23f"></span><span style="width: 18px; height: 24px; border-radius: 50%; background: #ffd23f"></span></div><div style="font-size: 13px; color: #c9c7d6; margin-top: 8px">Listening</div></div>
+<div style="text-align: center"><div style="height: 96px; border-radius: 48px; background: #050507; border: 4px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 10px"><span style="width: 18px; height: 18px; border-radius: 50%; background: #ffd23f; transform: translateY(-6px)"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: #ffd23f; transform: translateY(-6px)"></span></div><div style="font-size: 13px; color: #c9c7d6; margin-top: 8px">Thinking</div></div>
+<div style="text-align: center"><div style="height: 96px; border-radius: 48px; background: #050507; border: 4px solid #a78bfa; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 0 24px rgba(167,139,250,0.4)"><span style="width: 22px; height: 11px; border-radius: 11px 11px 0 0; background: #ffd23f"></span><span style="width: 22px; height: 11px; border-radius: 11px 11px 0 0; background: #ffd23f"></span></div><div style="font-size: 13px; color: #c9c7d6; margin-top: 8px">Speaking</div></div>
+</div>
+<div style="margin-top: 18px; font-size: 15px; color: #c9c7d6; line-height: 1.55">Voice: warm, short, first person. "I asked Amma if she'd like a doctor. She said yes." Never "The system has detected…"</div>
+</div>
+</div>
+
+<div>
+<h2 style="margin: 0 0 18px; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 28px; font-weight: 500">Three tabs, one voice</h2>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+<div style="border-radius: 20px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)"><div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 19px; font-weight: 600">Home</div><div style="font-size: 14px; color: #c9c7d6; margin-top: 6px; line-height: 1.45">Top 40% is Buddy: its update, Ask bar, mic, suggestions. Then actions, Amma's doctor, today at a glance.</div></div>
+<div style="border-radius: 20px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)"><div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 19px; font-weight: 600">Journal</div><div style="font-size: 14px; color: #c9c7d6; margin-top: 6px; line-height: 1.45">Every entry by day. Tap to edit, + to log, Buddy sums up each day.</div></div>
+<div style="border-radius: 20px; padding: 18px; background: linear-gradient(135deg, rgba(124,92,255,0.35), rgba(56,189,248,0.18)); border: 1px solid rgba(167,139,250,0.4)"><div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 19px; font-weight: 600">Talk (from Home)</div><div style="font-size: 14px; color: #e4e2ee; margin-top: 6px; line-height: 1.45">Opens from the Ask bar or any "Ask Buddy". Buddy speaks back, with charts in its answers.</div></div>
+<div style="border-radius: 20px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)"><div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 19px; font-weight: 600">Insights</div><div style="font-size: 14px; color: #c9c7d6; margin-top: 6px; line-height: 1.45">Change over time only: story, trends on her baseline, dose grid, patterns, report for the doctor.</div></div>
+<div style="border-radius: 20px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)"><div style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 19px; font-weight: 600">Buddy (top right)</div><div style="font-size: 14px; color: #c9c7d6; margin-top: 6px; line-height: 1.45">On every screen: device tiles, Amma's routine, what she lets Buddy share.</div></div>
+</div>
+</div>
+
+<div style="display: flex; gap: 40px; align-items: center">
+<div style="display: flex; gap: 10px">
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #07080d; border: 1px solid rgba(255,255,255,0.2)"></span>
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #7c5cff"></span>
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #38bdf8"></span>
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #ffd23f"></span>
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #fbbf24"></span>
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #4ade80"></span>
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #f87171"></span>
+</div>
+<div style="font-size: 15px; color: #c9c7d6; line-height: 1.55">Night glass: deep ground, aurora violet and cyan for Buddy's voice, its own yellow for the eyes, and plain amber, green and red for status. Euclid Circular B throughout, with Figtree as the free fallback.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clinic portal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4a2fd0}a:hover{color:#2f1c9c}
+button,input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4a2fd0;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #f6f5f2; font-family: Inter, system-ui, sans-serif; font-size: 15px; color: #1c1b22">
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 14px 28px; background: #1c1b22; color: #ffffff">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">ACKO Clinic <span style="font-weight: 500; color: #b9b3e9">· Baymax</span></div>
+<div style="flex: 1 1 240px; max-width: 420px"><label style="display: block"><span style="position: absolute; left: -9999px">Search patients</span><input placeholder="Search patients" style="width: 100%; box-sizing: border-box; min-height: 40px; border-radius: 10px; border: 0; padding: 0 14px; background: #2d2b36; color: #ffffff; font-size: 15px"></label></div>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="width: 34px; height: 34px; border-radius: 17px; background: #4a2fd0; display: flex; align-items: center; justify-content: center; font-weight: 600">P</span>Dr. Priya Raman · Doctor</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 28px; max-width: 1440px; box-sizing: border-box; margin: 0 auto">
+
+<div style="flex: 1 1 290px; max-width: 360px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Queue</div>
+<div style="font-size: 13px; color: #5f5d68">Sorted by urgency</div>
+</div>
+<sc-for list="{{queue}}" as="p" hint-placeholder-count="5">
+<button onClick="{{p.pick}}" style="text-align: left; display: flex; gap: 12px; padding: 14px; border-radius: 16px; cursor: pointer; background: {{p.bg}}; border: 1px solid {{p.bd}}">
+<span style="width: 6px; align-self: stretch; border-radius: 3px; background: {{p.sevC}}"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">{{p.name}}</span><span style="font-size: 12px; color: #5f5d68; white-space: nowrap">{{p.when}}</span></span>
+<span style="font-size: 13px; color: #5f5d68">{{p.age}} · {{p.city}}</span>
+<span style="font-size: 13px; font-weight: 500; color: {{p.sevT}}">{{p.flag}}</span>
+</span>
+</button>
+</sc-for>
+</div>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+
+<div style="background: #ffffff; border: 1px solid #e9e6df; border-radius: 20px; padding: 20px 22px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 1 1 320px">
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; line-height: 1.1">{{pt.name}}</h1><span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: {{pt.chipBg}}; color: {{pt.sevT}}">{{pt.flagNow}}</span></div>
+<div style="font-size: 14px; color: #5f5d68; margin-top: 4px">{{pt.age}}, {{pt.city}} · {{pt.lang}} · Family: {{pt.family}}</div>
+<div style="font-size: 14px; margin-top: 8px"><strong style="font-weight: 600">Conditions</strong> {{pt.cond}} · <strong style="font-weight: 600">Medicines</strong> {{pt.meds}}</div>
+<div style="font-size: 13px; color: #5f5d68; margin-top: 6px">Shares with you: {{pt.consent}}. No recordings.</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button onClick="{{call}}" style="min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #4a2fd0; color: #ffffff; font-weight: 600; cursor: pointer">{{callLabel}}</button>
+<button onClick="{{goPlan}}" style="min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #d9d5cc; background: #ffffff; font-weight: 500; cursor: pointer">Write care plan</button>
+<button onClick="{{dismiss}}" style="min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #d9d5cc; background: #ffffff; font-weight: 500; cursor: pointer">{{dismissLabel}}</button>
+</div>
+</div>
+
+<sc-if value="{{calling}}" hint-placeholder-val="{{ false }}">
+<div style="background: #e3f4ea; color: #1f5c3b; border-radius: 14px; padding: 12px 16px; font-size: 14px">Buddy is announcing your call to {{pt.first}}: "Dr. Priya from ACKO Clinic is calling." She taps Buddy's head to answer. If it drops, you'll be offered her phone.</div>
+</sc-if>
+
+<div style="display: flex; gap: 6px; border-bottom: 1px solid #e4e1da">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" style="min-height: 44px; padding: 0 16px; border: 0; background: none; cursor: pointer; font-weight: {{t.fw}}; color: {{t.fg}}; border-bottom: 3px solid {{t.bar}}; margin-bottom: -1px">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isIns}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="background: #ffffff; border: 1px solid #e9e6df; border-radius: 20px; padding: 20px 22px">
+<div style="font-size: 13px; font-weight: 600; color: #5f5d68">What changed this week</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; line-height: 1.25; margin-top: 4px; max-width: 760px">{{pt.headline}}</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px">
+<sc-for list="{{pt.signals}}" as="g" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap"><span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 99px; background: #f1efea; color: #4f4d57; white-space: nowrap">{{g.src}}</span><span style="flex: 1 1 300px">{{g.text}}</span></div>
+</sc-for>
+</div>
+<div style="margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #f1eefc"><strong style="font-weight: 600; color: #3d2bb0">Suggested next step</strong> {{pt.next}}</div>
+<div style="font-size: 12px; color: #5f5d68; margin-top: 10px">Drafted from Buddy's log by rules and AI. Confirm with the patient before acting on it.</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px">
+<sc-for list="{{charts}}" as="c" hint-placeholder-count="4">
+<div style="background: #ffffff; border: 1px solid #e9e6df; border-radius: 18px; padding: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600">{{c.title}}</span><span style="font-size: 12px; color: #5f5d68">{{c.note}}</span></div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; margin: 4px 0 10px">{{c.latest}}</div>
+<div style="display: flex; align-items: flex-end; gap: 8px; height: 80px">
+<sc-for list="{{c.bars}}" as="b" hint-placeholder-count="7">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div title="{{b.v}}" style="width: 100%; border-radius: 5px; height: {{b.h}}; background: {{b.col}}"></div><div style="font-size: 11px; color: #5f5d68">{{b.d}}</div></div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isLog}}" hint-placeholder-val="{{ false }}">
+<div style="background: #ffffff; border: 1px solid #e9e6df; border-radius: 20px; padding: 8px 0; overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: #5f5d68"><th style="padding: 10px 18px; font-weight: 500">When</th><th style="padding: 10px 12px; font-weight: 500">Type</th><th style="padding: 10px 12px; font-weight: 500">What happened</th><th style="padding: 10px 18px; font-weight: 500">Source</th></tr></thead>
+<tbody>
+<sc-for list="{{pt.log}}" as="r" hint-placeholder-count="8">
+<tr style="border-top: 1px solid #f0eee8"><td style="padding: 10px 18px; white-space: nowrap; color: #5f5d68">{{r.w}}</td><td style="padding: 10px 12px"><span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 99px; background: {{r.bg}}; color: {{r.fg}}; white-space: nowrap">{{r.t}}</span></td><td style="padding: 10px 12px">{{r.x}}</td><td style="padding: 10px 18px; color: #5f5d68; white-space: nowrap">{{r.s}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<sc-if value="{{isPlan}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 18px">
+<div style="flex: 2 1 380px; background: #ffffff; border: 1px solid #e9e6df; border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">New care plan for {{pt.first}}</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5f5d68">Medicine<input value="{{rxName}}" onChange="{{setRx}}" style="min-height: 44px; border-radius: 10px; border: 1px solid #d9d5cc; padding: 0 10px; font-size: 16px; color: #1c1b22"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5f5d68">Dose<input value="{{rxDose}}" onChange="{{setDose}}" style="min-height: 44px; border-radius: 10px; border: 1px solid #d9d5cc; padding: 0 10px; font-size: 16px; color: #1c1b22"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5f5d68">Times<input value="{{rxTimes}}" onChange="{{setTimes}}" style="min-height: 44px; border-radius: 10px; border: 1px solid #d9d5cc; padding: 0 10px; font-size: 16px; color: #1c1b22"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5f5d68">Buddy should ask about, twice a day<textarea onChange="{{setWatch}}" value="{{watch}}" rows="3" style="border-radius: 10px; border: 1px solid #d9d5cc; padding: 10px; font-size: 16px; color: #1c1b22; resize: vertical"></textarea></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5f5d68; max-width: 240px">Follow-up call<input value="{{follow}}" onChange="{{setFollow}}" style="min-height: 44px; border-radius: 10px; border: 1px solid #d9d5cc; padding: 0 10px; font-size: 16px; color: #1c1b22"></label>
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+<button onClick="{{send}}" style="min-height: 46px; padding: 0 20px; border-radius: 12px; border: 0; background: #4a2fd0; color: #ffffff; font-weight: 600; cursor: pointer">Send to Buddy and family</button>
+<span style="font-size: 13px; color: #5f5d68">Buddy adds the reminders and questions. The family app shows the plan.</span>
+</div>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div style="background: #e3f4ea; color: #1f5c3b; border-radius: 12px; padding: 10px 14px; font-size: 14px">Sent. Buddy will remind {{pt.first}} about {{rxName}} at {{rxTimes}} and ask about your watch-list each morning and evening.</div></sc-if>
+</div>
+<div style="flex: 1 1 260px; background: #ffffff; border: 1px solid #e9e6df; border-radius: 20px; padding: 20px 22px">
+<div style="font-weight: 600; margin-bottom: 8px">Current plan</div>
+<sc-for list="{{pt.plan}}" as="l" hint-placeholder-count="3"><div style="font-size: 14px; padding: 8px 0; border-top: 1px solid #f0eee8">{{l}}</div></sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'kam', tab: 'ins', calling: false, dismissed: {}, sent: false, rxName: 'Paracetamol', rxDose: '500 mg', rxTimes: '8 am, 8 pm', watch: 'Temperature, fluids, breathlessness, confusion', follow: 'Wed 9 Dec, 11 am' };
+  }
+  data() {
+    const D = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon'];
+    const P = [
+      { id: 'fat', name: 'Fatima B.', age: 77, city: 'Hyderabad', sev: 3, flag: 'Urgent · breathless and fever', when: '12 min', lang: 'Urdu', family: 'Imran (son)', cond: 'COPD', meds: 'Inhaler, Montelukast', consent: 'summaries, medicines, health answers, emergencies',
+        headline: 'Fever for two days and breathless on the morning check-in. Ambulance offered to family.', next: 'Call now. If breathlessness persists, start admission through ACKO cover.',
+        signals: [['Buddy heard', 'Said she was "out of breath" walking to the kitchen'], ['Thermometer', '101.2°F Sun evening, 101.6°F Mon morning'], ['Buddy heard', 'Coughing on 6 of 8 check-ins']], t: [99, 99.1, 99, 99.4, 100.2, 101.2, 101.6], s: [7, 7, 6.5, 6, 5, 4.5, 4], m: [3, 3, 3, 3, 3, 2, 2], v: [7, 7, 6, 6, 4, 3, 3] },
+      { id: 'kam', name: 'Kamala R.', age: 68, city: 'Madurai', sev: 2, flag: 'Watch · fever pattern', when: '1 h', lang: 'Tamil', family: 'Karthik (son)', cond: 'Hypertension, Type 2 diabetes', meds: 'Amlodipine 5 mg, Metformin 500 mg', consent: 'summaries, medicines, health answers, emergencies',
+        headline: 'Tired two days running, mild fever since Monday evening, eating less. BP is steady.', next: 'Tele-consult today. Check temperature twice a day and watch fluids for 48 hours.',
+        signals: [['Buddy heard', 'Said "I’m fine, just tired" on Sun and Mon, with replies 40% shorter than her usual'], ['Buddy asked', 'Admitted feeling hot on the Monday evening follow-up'], ['Thermometer', '99.8°F Mon 6:10 pm, her normal is 97.9°F'], ['Medicines', 'Missed the Sun night sugar tablet, otherwise 18 of 19 doses'], ['Cuff', 'BP 132/84 Mon, in her usual range']],
+        t: [97.9, 98, 97.8, 98.1, 98.2, 98.9, 99.8], s: [7.2, 6.8, 7, 6.5, 6.2, 5, 5.5], m: [3, 3, 3, 3, 3, 2, 3], v: [7, 7, 7, 6, 6, 4, 4],
+        plan: ['Amlodipine 5 mg, 8 am', 'Metformin 500 mg, 1 pm and 8:30 pm', 'BP check every Monday'] },
+      { id: 'ram', name: 'Ramesh K.', age: 74, city: 'Coimbatore', sev: 2, flag: 'Missed BP tablet 2 days', when: '3 h', lang: 'Tamil', family: 'Divya (daughter)', cond: 'Hypertension', meds: 'Telmisartan 40 mg', consent: 'medicines and emergencies only',
+        headline: 'Missed his morning BP tablet on Sat and Sun. Says the strip ran out.', next: 'Confirm the refill with his daughter, then check BP on Tuesday.',
+        signals: [['Medicines', 'No reply to two nudges, Sat and Sun 8 am'], ['Buddy heard', '"The strip is over, I’ll get it Monday"'], ['Cuff', '148/92 on Sun, up from 134/86']], t: [98, 98, 98.1, 97.9, 98, 98, 98.1], s: [6.5, 7, 6.8, 7, 6.6, 6.4, 6.9], m: [1, 1, 1, 1, 0, 0, 1], v: [6, 6, 6, 6, 6, 5, 6] },
+      { id: 'jos', name: 'Joseph M.', age: 80, city: 'Kochi', sev: 1, flag: 'Low mood 5 days', when: '5 h', lang: 'Malayalam', family: 'Anna (daughter)', cond: 'Osteoarthritis', meds: 'Calcium, Vitamin D', consent: 'summaries, medicines, health answers, emergencies',
+        headline: 'Quieter for five days since his friend moved away. Fewer chats, shorter walks.', next: 'Suggest the family call. Consider a counselling referral if it lasts another week.',
+        signals: [['Buddy heard', 'Talked to Buddy 2 times a day, down from 9'], ['Walks', '8 min average, down from 30'], ['Buddy heard', 'Said he "doesn’t feel like going out"']], t: [98, 98, 97.9, 98, 98.1, 98, 98], s: [7, 6.8, 6, 6, 5.8, 6, 5.9], m: [2, 2, 2, 2, 2, 2, 2], v: [7, 6, 5, 4, 4, 3, 3] },
+      { id: 'lak', name: 'Lakshmi S.', age: 71, city: 'Chennai', sev: 0, flag: 'Fall alarm cancelled', when: 'Yesterday', lang: 'Tamil', family: 'Venkat (son)', cond: 'None recorded', meds: 'None', consent: 'emergencies only',
+        headline: 'Buddy fell off the table on Sun. She said "I’m fine" during the countdown.', next: 'No action. Logged as a false alarm.',
+        signals: [['Motion', 'Drop with no movement after, 4:12 pm Sun'], ['Buddy heard', 'Cancelled at 6 seconds, voice normal']], t: [98, 98, 98, 98, 98, 98, 98], s: [7, 7, 7, 7, 7, 7, 7], m: [0, 0, 0, 0, 0, 0, 0], v: [7, 7, 7, 7, 7, 7, 7] }
+    ];
+    return { D, P };
+  }
+  renderVals() {
+    const s = this.state, { D, P } = this.data();
+    const SEV = [['#9aa0a6', '#4f4d57', '#efeeea'], ['#8f7fe6', '#3d2bb0', '#ebe9fb'], ['#e0a83a', '#8a5200', '#fff1d1'], ['#d64545', '#a42828', '#fde7e7']];
+    const sevOf = p => s.dismissed[p.id] ? 0 : p.sev;
+    const queue = P.slice().sort((a, b) => sevOf(b) - sevOf(a)).map(p => { const v = SEV[sevOf(p)]; return { name: p.name, age: p.age, city: p.city, when: p.when, flag: s.dismissed[p.id] ? 'Reviewed · no action' : p.flag, sevC: v[0], sevT: v[1], bg: s.sel === p.id ? '#ffffff' : '#fbfaf7', bd: s.sel === p.id ? '#4a2fd0' : '#e9e6df', pick: () => this.setState({ sel: p.id, calling: false, sent: false }) }; });
+    const p = P.find(x => x.id === s.sel) || P[1], v = SEV[sevOf(p)];
+    const bars = (arr, lo, hi, warn, unit, dp) => arr.map((x, i) => ({ d: D[i], v: x + unit, h: Math.max(6, Math.round((x - lo) / (hi - lo) * 70)) + 'px', col: warn(x) ? '#e0a83a' : '#8f7fe6' }));
+    const last = a => a[a.length - 1];
+    const doses = p.m.length && Math.max.apply(null, p.m) > 0;
+    const charts = [
+      { title: 'Temperature', note: 'amber over 99.5°F', latest: last(p.t) + '°F', bars: bars(p.t, 96.5, 102, x => x > 99.5, '°F') },
+      { title: 'Sleep', note: 'hours a night', latest: last(p.s) + ' h', bars: bars(p.s, 0, 8, x => x < 6, ' h') },
+      { title: 'Medicine doses taken', note: doses ? 'per day' : 'no medicines', latest: doses ? p.m.reduce((a, b) => a + b, 0) + ' this week' : '—', bars: bars(p.m, 0, 3, x => x < Math.max.apply(null, p.m), '') },
+      { title: 'Voice energy', note: 'Buddy’s read, 0–10', latest: last(p.v) + ' of 10', bars: bars(p.v, 0, 10, x => x < 5, '') }
+    ];
+    const LT = { 'Buddy heard': ['Check-in', '#ecebe8', '#4f4d57'], 'Buddy asked': ['Follow-up', '#ebe9fb', '#3d2bb0'], 'Thermometer': ['Reading', '#fff1d1', '#8a5200'], 'Cuff': ['Reading', '#fff1d1', '#8a5200'], 'Medicines': ['Medicine', '#e3f4ea', '#1f6f46'], 'Motion': ['Alert', '#fde7e7', '#a42828'], 'Walks': ['Activity', '#e3f4ea', '#1f6f46'] };
+    const when = ['Mon 6:10 pm', 'Mon 7:40 am', 'Sun 8:30 pm', 'Sun 7:55 am', 'Sat 9:15 am'];
+    const log = p.signals.map((g, i) => { const t = LT[g[0]] || ['Note', '#ecebe8', '#4f4d57']; return { w: when[i] || 'Fri', t: t[0], bg: t[1], fg: t[2], x: g[1], s: g[0] === 'Buddy heard' || g[0] === 'Buddy asked' ? 'Buddy, summarised' : g[0] }; });
+    const pt = Object.assign({}, p, { first: p.name.split(' ')[0], sevT: v[1], chipBg: v[2], flagNow: s.dismissed[p.id] ? 'Reviewed' : p.flag, signals: p.signals.map(g => ({ src: g[0], text: g[1] })), log, plan: p.plan || ['No active plan'] });
+    const TB = [['ins', 'Insights'], ['log', 'Log'], ['plan', 'Care plan']];
+    const tabs = TB.map(([k, l]) => ({ label: l, pick: () => this.setState({ tab: k }), fw: s.tab === k ? 600 : 500, fg: s.tab === k ? '#1c1b22' : '#5f5d68', bar: s.tab === k ? '#4a2fd0' : 'transparent' }));
+    const set = k => e => this.setState({ [k]: e.target.value, sent: false });
+    return {
+      queue, pt, charts, tabs,
+      isIns: s.tab === 'ins', isLog: s.tab === 'log', isPlan: s.tab === 'plan',
+      calling: s.calling, callLabel: s.calling ? 'Calling through Buddy…' : 'Call through Buddy',
+      call: () => this.setState({ calling: !s.calling }),
+      goPlan: () => this.setState({ tab: 'plan' }),
+      dismissLabel: s.dismissed[p.id] ? 'Restore flag' : 'Dismiss flag',
+      dismiss: () => this.setState({ dismissed: Object.assign({}, s.dismissed, { [p.id]: !s.dismissed[p.id] }) }),
+      rxName: s.rxName, rxDose: s.rxDose, rxTimes: s.rxTimes, watch: s.watch, follow: s.follow, sent: s.sent,
+      setRx: set('rxName'), setDose: set('rxDose'), setTimes: set('rxTimes'), setWatch: set('watch'), setFollow: set('follow'),
+      send: () => this.setState({ sent: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

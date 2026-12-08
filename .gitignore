@@ -1,0 +1,15 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Euclid Circular B is ACKO's licensed font: keep it out of git (the app falls back to Figtree)
+family-app/public/fonts/
+
+# Third-party reference material (not ours to redistribute)
+reference/neo-reference-bot.mp4
+reference/ultrahuman-fab-menu.png
+
+# Local machine files
+.DS_Store
+.claude/
+.env*

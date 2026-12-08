@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baymax wiring bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a maker's bench, calm and exact — for a non-technical designer wiring his first bot.
+   IDEA: the page is the breadboard itself, lit on a dark bench; signals glow as they travel.
+   PICTURE: a 3D model of every part and wire, with Buddy's face live on the round screen.
+   COLOUR and TYPE: bench green-black, copper accent, wire colours by signal; IBM Plex Sans + Mono for the log.
+   LAYOUT: model first, then the emulator controls, then the parts card and the full pin table. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ec,#0d1312);--ink:light-dark(#17201c,#e7ece7);--mute:light-dark(#5a655f,#93a199);--card:light-dark(#fff,#141d1a);--line:light-dark(#dcd9cf,#24312c);--bench:light-dark(#dfe5de,#090e0d);--cu:light-dark(#b0612a,#e08a4b);--acc:light-dark(#0a7656,#4fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.08;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3.4vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-bottom:14px}
+.top h1{font-size:clamp(28px,4vw,44px);font-weight:600}
+.top p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+</style>
+<header class="band top">
+  <div>
+    <h1>Baymax wiring bench</h1>
+    <p>Buddy as a finished desk bot, like the cube in your reference video. Drag to orbit and pinch to zoom. "Inside" shows the parts through the shell, and "Wiring" opens the breadboard with every pin. The emulator below drives the face, voice and signals in every view.</p>
+  </div>
+  <div class="key">
+    <span><i style="background:#ff4d4d"></i>Power</span><span><i style="background:#6b7570"></i>Ground</span>
+    <span><i style="background:#2fd3e8"></i>Mic</span><span><i style="background:#ff5fc8"></i>Amp</span>
+    <span><i style="background:#5be37a"></i>Screen</span><span><i style="background:#5a8cff"></i>Touch</span><span><i style="background:#b18cff"></i>Motion</span>
+  </div>
+</header>
+
+<style>
+.figwrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.fig{position:relative;height:clamp(380px,62vh,660px);background:radial-gradient(120% 90% at 50% 20%,light-dark(#eef3ee,#14201d),var(--bench));border-radius:18px;overflow:hidden;border:1px solid var(--line);touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lbl{position:absolute;left:0;top:0;pointer-events:none;font-size:12px;font-weight:500;padding:3px 8px;border-radius:99px;background:light-dark(rgba(255,255,255,.88),rgba(10,16,14,.82));border:1px solid var(--line);white-space:nowrap;transform:translate(-50%,-100%)}
+.lbl b{font-weight:500;color:var(--cu);margin-left:5px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.hud{position:absolute;left:12px;bottom:12px;display:flex;gap:10px;align-items:center;padding:8px 12px 8px 8px;border-radius:14px;background:light-dark(rgba(255,255,255,.9),rgba(8,12,11,.85));border:1px solid var(--line);font-size:13px}
+.hud canvas{position:static;width:64px;height:64px;border-radius:50%;background:#07090c}
+.hud b{display:block;font-size:15px}
+.views{position:absolute;right:10px;top:10px;left:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.views button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:light-dark(rgba(255,255,255,.9),rgba(8,12,11,.85));color:var(--ink);font-size:13px}
+</style>
+<div class="figwrap">
+  <div class="fig" id="fig">
+    <div class="load" id="load">Loading the 3D bench…</div>
+    <div class="views"><button data-v="bot">Buddy</button><button data-v="face">Face</button><button data-v="open">Open</button><button data-v="metal">On metal</button><button data-v="xray">Inside</button><button data-v="all">Wiring</button></div>
+    <div class="hud"><canvas id="mini" width="128" height="128"></canvas><div><span style="color:var(--mute)">Screen shows</span><b id="mode">Idle</b></div></div>
+  </div>
+</div>
+
+<style>
+.emu{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.emu{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{font-size:20px;font-weight:600;margin-bottom:4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:16px}
+.acts button,.say button,.chips button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:light-dark(#f6f5f0,#1b2622);color:var(--ink);text-align:left;padding:8px 12px}
+.acts button span{display:block;font-size:12px;color:var(--mute)}
+.acts button:hover,.chips button:hover{border-color:var(--acc)}
+.say{display:flex;gap:8px}
+.say input{flex:1;min-height:44px;font:16px inherit;font-family:inherit;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.say button{background:var(--acc);color:light-dark(#fff,#06120d);border:0;font-weight:600;text-align:center;padding:0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.chips button{min-height:36px;font-size:14px;border-radius:99px;padding:4px 12px}
+.out{border-left:3px solid var(--cu);padding:8px 12px;background:light-dark(#fbf6f1,#1d1814);border-radius:0 10px 10px 0;min-height:48px}
+.out small{display:block;color:var(--mute);font-size:12px}
+#cancel{display:none;margin-top:10px;width:100%;min-height:48px;border-radius:12px;border:0;background:#1fa463;color:#fff;font-weight:600}
+.log{font:13px/1.5 "IBM Plex Mono",monospace;height:300px;overflow:auto;background:light-dark(#f6f5f0,#0a100e);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+.log div{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log em{font-style:normal;color:var(--cu);margin-right:6px}
+.log span{color:var(--mute);margin-right:6px}
+.vt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:12px}
+.vt input{width:20px;height:20px}
+</style>
+<section class="band">
+  <div class="emu">
+    <div class="card">
+      <h2>Emulator</h2>
+      <p class="sub">Buddy talks out loud at every step. When it asks a question, the mic stays open and the replies below change to fit, so you can hold a real back-and-forth.</p>
+      <div class="acts">
+        <button data-a="morn">Morning check-in<span>Buddy asks how she slept</span></button>
+        <button data-a="tap">Tap Buddy's head<span>"Yes, Amma?" and listens</span></button>
+        <button data-a="med">Medicine due<span>Asks if she has taken it</span></button>
+        <button data-a="fall">Simulate a fall<span>Motion → SOS countdown</span></button>
+        <button data-a="idle">Back to idle<span>Stops everything</span></button>
+      </div>
+      <label for="said" style="font-weight:500">What Amma says to Buddy</label>
+      <div class="chips" id="chips"></div>
+      <form class="say" id="sayf"><input id="said" value="I'm fine, just tired" autocomplete="off"><button>Speak</button></form>
+      <div class="out" style="margin-top:14px"><small>Buddy says, through the speaker</small><span id="reply">—</span></div>
+      <button id="cancel">I'm fine, cancel the alarm</button>
+      <label class="vt"><input type="checkbox" id="voice" checked> Play Buddy's voice on this device</label>
+      <p class="note" id="vnote" style="margin:6px 0 0" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>Signal log</h2>
+      <p class="sub">What each wire carried, newest first.</p>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.parts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px}
+@media(max-width:820px){.parts{grid-template-columns:minmax(0,1fr)}}
+.plist{display:grid;gap:6px}
+.plist button{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.plist button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.have{background:light-dark(#dff3e9,#123327);color:var(--acc)}
+.buy{background:light-dark(#fbe9dc,#33200f);color:var(--cu)}
+#info h3{margin:0 0 4px;font-size:20px}
+#info p{margin:0 0 12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute)}
+td.pin{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="band">
+  <div class="parts">
+    <div>
+      <h2 style="font-size:24px;margin-bottom:10px">Parts</h2>
+      <div class="plist" id="plist"></div>
+    </div>
+    <div class="card" id="info"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2 style="font-size:24px;margin-bottom:6px">Full pin map</h2>
+  <p class="note" style="margin-top:0">Mic, amp and screen follow the xiaozhi breadboard pinout, so that firmware works as-is. Touch and motion pins are suggestions for your own firmware. Check every number against the labels printed on your board before powering on.</p>
+  <table class="stack"><thead><tr><th>Part</th><th>Part pin</th><th>ESP32 pin</th><th>Carries</th><th>Status</th></tr></thead><tbody id="tbl"></tbody></table>
+</section>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const C={pwr:0xff4d4d,gnd:0x6b7570,mic:0x2fd3e8,amp:0xff5fc8,lcd:0x5be37a,tch:0x5a8cff,imu:0xb18cff,spk:0xffd23f,wifi:0xe08a4b};
+const PARTS={
+ esp:{name:'ESP32-S3 N16R8',own:1,role:'The brain. Runs the firmware, joins Wi-Fi, drives the screen and the audio. 16 MB flash and 8 MB PSRAM is what voice needs. Leave the camera connector empty.'},
+ lcd:{name:'1.28" round screen',own:1,role:"Buddy's face. GC9A01, 240×240, SPI. No touch. The label on its back says CS and RST can be left unconnected; wire CS anyway so the screen shares the bus safely."},
+ amp:{name:'MAX98357A amp',own:1,role:'Turns digital audio (I2S) into speaker power. Leave GAIN open for 9 dB and SD open so it is always on.'},
+ mic:{name:'INMP441 mic',own:0,role:"Buddy's ears. Digital I2S microphone. Tie L/R to ground so it sends on the left channel."},
+ spk:{name:'Speaker 4–8Ω, 2–3W',own:0,role:"Buddy's voice. A small cavity or box speaker sounds far fuller than a bare one."},
+ tch:{name:'TTP223 touch pad',own:0,role:'Head-tap. Hide it under the top of the shell; it senses a finger through 2–3 mm of plastic.'},
+ imu:{name:'MPU6050 motion sensor',own:0,role:'Fall detection and step counting for pocket mode. Add it after voice works.'}
+};
+// [part, partPin, espPin, colourKey, group, dir(out=ESP→part, in=part→ESP, p=power), carries]
+const W=[
+ ['mic','VDD','3V3','pwr','mic','p','3.3 V power'],
+ ['mic','GND','GND','gnd','mic','p','Ground'],
+ ['mic','WS','GPIO4','mic','mic','out','I2S word select'],
+ ['mic','SCK','GPIO5','mic','mic','out','I2S clock'],
+ ['mic','SD','GPIO6','mic','mic','in','I2S audio in'],
+ ['mic','L/R','GND','gnd','mic','p','Left channel select'],
+ ['amp','VIN','5V','pwr','amp','p','5 V power'],
+ ['amp','GND','GND','gnd','amp','p','Ground'],
+ ['amp','DIN','GPIO7','amp','amp','out','I2S audio out'],
+ ['amp','BCLK','GPIO15','amp','amp','out','I2S clock'],
+ ['amp','LRC','GPIO16','amp','amp','out','I2S word select'],
+ ['spk','+','amp SPK+','spk','spk','out','Speaker signal'],
+ ['spk','−','amp SPK−','gnd','spk','out','Speaker return'],
+ ['lcd','VCC','3V3','pwr','lcd','p','3.3 V power'],
+ ['lcd','GND','GND','gnd','lcd','p','Ground'],
+ ['lcd','SCL','GPIO21','lcd','lcd','out','SPI clock'],
+ ['lcd','SDA','GPIO47','lcd','lcd','out','SPI data (MOSI)'],
+ ['lcd','DC','GPIO40','lcd','lcd','out','Data / command'],
+ ['lcd','CS','GPIO41','lcd','lcd','out','Chip select'],
+ ['tch','VCC','3V3','pwr','tch','p','3.3 V power'],
+ ['tch','GND','GND','gnd','tch','p','Ground'],
+ ['tch','SIG','GPIO1','tch','tch','in','Touch = HIGH (suggested pin)'],
+ ['imu','VCC','3V3','pwr','imu','p','3.3 V power'],
+ ['imu','GND','GND','gnd','imu','p','Ground'],
+ ['imu','SCL','GPIO39','imu','imu','out','I2C clock (suggested pin)'],
+ ['imu','SDA','GPIO38','imu','imu','in','I2C data (suggested pin)']
+];
+const $=id=>document.getElementById(id);
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- tables and lists (render even if 3D fails) ----------
+$('tbl').innerHTML=W.map(w=>`<tr><td>${esc(PARTS[w[0]].name)}</td><td class="pin">${esc(w[1])}</td><td class="pin"><span class="dot" style="background:${hex(C[w[3]])}"></span>${esc(w[2])}</td><td>${esc(w[6])}</td><td><span class="tag ${PARTS[w[0]].own?'have':'buy'}">${PARTS[w[0]].own?'You have it':'To buy'}</span></td></tr>`).join('');
+let sel=null;
+function renderInfo(){
+ const k=sel||'esp',p=PARTS[k];
+ const rows=k==='esp'?W.filter(w=>w[2].startsWith('GPIO')||['3V3','5V','GND'].includes(w[2])):W.filter(w=>w[0]===k||(k==='amp'&&w[0]==='spk'));
+ const view=k==='esp'?rows.filter(w=>w[2].startsWith('GPIO')):rows;
+ $('info').innerHTML=`<h3>${esc(p.name)} <span class="tag ${p.own?'have':'buy'}">${p.own?'You have it':'To buy'}</span></h3><p>${esc(p.role)}</p>
+ <table class="stack"><thead><tr><th>${k==='esp'?'ESP32 pin':'Pin'}</th><th>Goes to</th><th>Carries</th></tr></thead><tbody>${view.map(w=>k==='esp'
+  ?`<tr><td class="pin"><span class="dot" style="background:${hex(C[w[3]])}"></span>${esc(w[2])}</td><td>${esc(PARTS[w[0]].name)} · ${esc(w[1])}</td><td>${esc(w[6])}</td></tr>`
+  :`<tr><td class="pin"><span class="dot" style="background:${hex(C[w[3]])}"></span>${esc(w[0]==='spk'&&k==='amp'?'SPK'+w[1]:w[1])}</td><td>${esc(w[0]==='spk'&&k==='amp'?'Speaker '+w[1]:'ESP32 · '+w[2])}</td><td>${esc(w[6])}</td></tr>`).join('')}</tbody></table>
+ ${k==='esp'?'<p class="note">3V3 and GND feed several parts. On the breadboard, run them to the power rails and take each part\'s power from there.</p>':''}`;
+ document.querySelectorAll('.plist button').forEach(b=>b.classList.toggle('on',b.dataset.p===sel));
+}
+$('plist').innerHTML=Object.entries(PARTS).map(([k,p])=>`<button data-p="${k}"><span>${esc(p.name)}</span><span class="tag ${p.own?'have':'buy'}">${p.own?'Have':'To buy'}</span></button>`).join('');
+$('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.p===sel?null:b.dataset.p)});
+
+// ---------- log + voice ----------
+function log(tag,msg){const d=document.createElement('div');const t=new Date();const s=document.createElement('span');s.textContent=t.toTimeString().slice(0,8);const e=document.createElement('em');e.textContent=tag;d.append(s,e,document.createTextNode(msg));$('log').prepend(d);while($('log').children.length>60)$('log').lastChild.remove()}
+// Speech must be unlocked inside a tap, or phones stay silent. If the viewer blocks speech, Buddy falls back to a beep voice.
+let AC=null,primed=false,ttsOK=null,osc=null,sp=0;
+const CLIPS={"All clear. I am so glad you are okay, Amma.": "v00.mp3", "Alright, Amma. I will check on you again this evening. Please drink some water and rest.": "v01.mp3", "Amma, are you okay? Say I'm fine, or I will call for help.": "v02.mp3", "Amma, time for your BP tablet, the small white one. Have you taken it?": "v03.mp3", "Good morning, Amma! How did you sleep last night?": "v04.mp3", "Help is on the way, Amma. It will be here in about 12 minutes. Don't get up if you're hurt. Can you unlock the door?": "v05.mp3", "Here is an old film song for you, Amma. Shall I play another one after this?": "v06.mp3", "I am calling for help now, Amma.": "v07.mp3", "I am sorry your knee hurts, Amma. Is it worse than yesterday? Shall I ask a doctor to call you?": "v08.mp3", "Lovely! Enjoy your coffee, Amma. I will remind you about your tablet at eight.": "v09.mp3", "Never share an OTP with anyone, Amma, not even if they say they are from the bank. I will let Karthik know about this call.": "v10.mp3", "Okay, Amma. Dr. Priya from ACKO Clinic will call you on me soon. I have told Karthik too.": "v11.mp3", "Okay, Amma. I will remind you again in 10 minutes.": "v12.mp3", "Please eat something soon, Amma. Your tablet works better after food.": "v13.mp3", "Thank you, Amma. I have noted your BP tablet.": "v14.mp3", "That is good to hear, Amma! Have you had your breakfast yet?": "v15.mp3", "That is lovely, Amma. I will tell Karthik you are doing well today. Is there anything you need?": "v16.mp3", "Yes, Amma?": "v17.mp3", "Yes, Amma? I am listening.": "v18.mp3", "You sounded tired this morning too, Amma. Do you feel hot? Shall I ask a doctor to call you?": "v19.mp3"};
+const au=new Audio();au.preload='auto';let auOK=false;const SIL='data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAACAAAA/oAR0dHR0dHR0dHR0dHYmJiYmJiYmJiYmJifHx8fHx8fHx8fHx8fJaWlpaWlpaWlpaWlrGxsbGxsbGxsbGxsbHLy8vLy8vLy8vLy8vl5eXl5eXl5eXl5eXl////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQC1AAAAAAAAAP6yysejgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==';
+function unlock(){try{if(!auOK){au.src=SIL;const p=au.play();if(p)p.then(()=>{auOK=true}).catch(()=>{})}}catch(e){}
+ try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+ try{if(!primed&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);primed=true}}catch(e){}}
+function vnote(s){$('vnote').textContent=s}
+function hush(){try{au.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{if(osc){osc.stop();osc=null}}catch(e){}}
+function babble(ms){if(!AC)return;try{const t0=AC.currentTime+.02,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1200;f.Q.value=1.5;o.type='triangle';o.connect(f);f.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(0,t0);
+ const n=Math.max(4,Math.floor(ms/120));for(let i=0;i<n;i++){const t=t0+i*.12;o.frequency.setValueAtTime(240+Math.random()*220,t);g.gain.setValueAtTime(i%6===5?0:.22,t);g.gain.setTargetAtTime(.01,t+.08,.02)}
+ g.gain.setValueAtTime(0,t0+n*.12);o.start(t0);o.stop(t0+n*.12+.05);osc=o}catch(e){}}
+function speak(text){
+ $('reply').textContent=text;const my=++sp,est=Math.min(9000,Math.max(1800,text.length*65));
+ const hold=ms=>{flash('amp',ms);flash('spk',ms)};
+ return new Promise(res=>{
+  let done=false,started=false;
+  const fin=()=>{if(done)return;done=true;if(my===sp){A.amp=0;A.spk=0}res()};
+  const beep=()=>{hold(est);babble(est);setTimeout(fin,est)};
+  if(!$('voice').checked){hold(est);setTimeout(fin,est);return}
+  if(CLIPS[text]){let playing=false;au.onplaying=()=>{playing=true;hold(60000);vnote('')};au.onended=fin;au.onerror=()=>{if(!playing)beep()};
+   au.src='audio/'+CLIPS[text];const p=au.play();if(p)p.catch(()=>{if(!playing){vnote('Tap any button once more to switch Buddy\'s voice on.');beep()}});
+   setTimeout(()=>{if(!playing&&!done&&my===sp)beep()},2500);return}
+  if(ttsOK===false||!window.speechSynthesis){beep();return}
+  try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(text),vs=s.getVoices(),v=vs.find(v=>/en-IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
+   if(v)u.voice=v;u.lang=v?v.lang:'en-IN';u.rate=.95;
+   u.onstart=()=>{started=true;ttsOK=true;hold(60000);vnote('')};
+   u.onend=u.onerror=()=>{if(started)fin()};
+   s.speak(u)}catch(e){}
+  setTimeout(()=>{if(!started&&!done&&my===sp){ttsOK=false;vnote('This viewer blocks spoken words, so Buddy is using its beep voice. Open the page in Chrome or Safari to hear the words.');beep()}},1300);
+ });
+}
+
+// ---------- face ----------
+const fc=document.createElement('canvas');fc.width=fc.height=512;const fx=fc.getContext('2d');
+const mini=$('mini').getContext('2d');
+const ST={mode:'idle',t0:performance.now(),cd:10};
+const NAMES={idle:'Idle',listen:'Listening',think:'Thinking',speak:'Speaking',concern:'Concerned',med:'Medicine due',taken:'Dose taken',sos:'Are you okay?',call:'Calling help',help:'Help on the way',clear:'All clear'};
+const Y='#ffd23f';
+function eyes(kind,col=Y,dx=0,dy=0){
+ fx.fillStyle=col;fx.strokeStyle=col;fx.lineCap='round';
+ for(const s of[-1,1]){const x=256+s*82+dx,y=236+dy;fx.beginPath();
+  if(kind==='half'){const bl=(performance.now()%4200)<140;fx.ellipse(x,y+10,62,bl?5:38,-s*.13,0,Math.PI);fx.fill()}
+  else if(kind==='open'){fx.ellipse(x,y,44,56,0,0,Math.PI*2);fx.fill()}
+  else if(kind==='happy'){fx.lineWidth=24;fx.arc(x,y+22,44,Math.PI*1.15,Math.PI*1.85);fx.stroke()}
+  else if(kind==='worry'){fx.ellipse(x,y+8,36,44,0,0,Math.PI*2);fx.fill();fx.lineWidth=14;fx.beginPath();fx.moveTo(x-40,y-64-s*10);fx.lineTo(x+40,y-64+s*10);fx.stroke()}
+  else if(kind==='small'){fx.ellipse(x*.6+102,y-96,22,26,0,0,Math.PI*2);fx.fill()}
+ }
+}
+function ring(col,frac=1,w=20,a=1){fx.globalAlpha=a;fx.strokeStyle=col;fx.lineWidth=w;fx.lineCap='round';fx.beginPath();fx.arc(256,256,226,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);fx.stroke();fx.globalAlpha=1}
+function bars(col,n,amp){fx.fillStyle=col;for(let i=0;i<n;i++){const h=10+amp*(18+28*Math.abs(Math.sin(performance.now()/120+i*1.7)));fx.fillRect(256-(n*18)/2+i*18,372-h/2,10,h)}}
+function txt(s,size,y,col='#fff'){fx.fillStyle=col;fx.font=`600 ${size}px "IBM Plex Sans",sans-serif`;fx.textAlign='center';fx.textBaseline='middle';fx.fillText(s,256,y)}
+function drawFace(){
+ const now=performance.now(),t=(now-ST.t0)/1000,m=ST.mode,pulse=.55+.45*Math.sin(now/260);
+ fx.fillStyle='#06080b';fx.fillRect(0,0,512,512);
+ if(m==='idle')eyes('half');
+ else if(m==='listen'){ring('#2fd3e8',1,16,pulse);eyes('open');bars('#2fd3e8',7,on('mic')?1:.15)}
+ else if(m==='think'){eyes('open',Y,26,-30);for(let i=0;i<3;i++){fx.fillStyle=Y;fx.globalAlpha=.4+.6*((Math.floor(t*3)%3)===i);fx.beginPath();fx.arc(216+i*40,372,12,0,7);fx.fill()}fx.globalAlpha=1}
+ else if(m==='speak'){eyes('happy');bars(Y,9,on('amp')?1:.1)}
+ else if(m==='concern'){eyes('worry','#ffb547');bars('#ffb547',7,on('amp')?1:.1)}
+ else if(m==='med'){ring('#ffb000',1,20,pulse);eyes('small','#ffb000');fx.save();fx.translate(256,290);fx.rotate(-.5+Math.sin(now/200)*.08);fx.fillStyle='#fff';fx.beginPath();fx.roundRect?fx.roundRect(-90,-38,180,76,38):fx.rect(-90,-38,180,76);fx.fill();fx.fillStyle='#ffb000';fx.beginPath();fx.roundRect?fx.roundRect(0,-38,90,76,[0,38,38,0]):fx.rect(0,-38,90,76);fx.fill();fx.restore();txt('BP tablet',34,420,'#ffd38a')}
+ else if(m==='taken'||m==='clear'){ring('#36d27f');fx.strokeStyle='#36d27f';fx.lineWidth=30;fx.lineCap='round';fx.beginPath();fx.moveTo(176,262);fx.lineTo(234,320);fx.lineTo(346,200);fx.stroke();txt(m==='taken'?'Taken':'All clear',36,410,'#9ff0c3')}
+ else if(m==='sos'){ring('#3a1414',1,20);ring('#ff3b3b',Math.max(0,(ST.cd-(t%1))/10),20);txt(String(ST.cd),170,240);txt('Are you okay?',34,370,'#ffb3b3')}
+ else if(m==='call'){ring('#ff3b3b',1,20,pulse);txt('Calling',52,226);txt('ACKO + Karthik',32,300,'#ffb3b3')}
+ else if(m==='help'){ring('#36d27f',1,16,pulse);txt('Help is',50,206);txt('on the way',50,266);txt('ETA 12 min',36,350,'#9ff0c3')}
+ mini.clearRect(0,0,128,128);mini.drawImage(fc,0,0,128,128);
+}
+function setMode(m){ST.mode=m;ST.t0=performance.now();$('mode').textContent=NAMES[m];flash('lcd',700)}
+
+// ---------- signal state ----------
+const A={};const on=g=>(A[g]||0)>performance.now();
+function flash(g,ms){A[g]=Math.max(A[g]||0,performance.now()+ms)}
+function clearAll(){for(const k in A)A[k]=0}
+
+// ---------- emulation flows ----------
+let run=0,ctx=null,awaiting=false;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function start(){const id=++run;$('cancel').style.display='none';hush();return()=>id===run}
+const CH={base:["I'm fine, just tired",'Play a song','Someone asked for my bank OTP','Help!'],doctor:['Yes, call a doctor','No, not now'],med:['Taken','Remind me in 10 minutes'],morning:['Slept well','Not much sleep, my knee hurts'],food:['Yes, idli and coffee','Not yet']};
+function chips(k){$('chips').innerHTML=CH[k].map(p=>`<button type="button">${esc(p)}</button>`).join('');$('said').value=CH[k][0]}
+function reply(s){s=s.toLowerCase();
+ if(/help|உதவி|fell|fall/.test(s))return{k:'sos'};
+ if(ctx==='doctor'){
+  if(/no|not now|later|வேண்டாம்/.test(s))return{face:'concern',say:'Alright, Amma. I will check on you again this evening. Please drink some water and rest.',flag:'Declined doctor → Karthik told, as she agreed'};
+  if(/yes|ok|call|சரி/.test(s))return{face:'speak',say:'Okay, Amma. Dr. Priya from ACKO Clinic will call you on me soon. I have told Karthik too.',flag:'Consult booked → ACKO Clinic queue · Karthik notified'};
+ }
+ if(ctx==='med'&&/remind|later|minute/.test(s))return{face:'speak',say:'Okay, Amma. I will remind you again in 10 minutes.',flag:'Dose snoozed 10 min (1 of 2)'};
+ if(/taken|took|done|எடுத்த/.test(s))return{face:'taken',say:'Thank you, Amma. I have noted your BP tablet.',flag:'Dose logged as taken → Karthik sees 3 of 3 tonight'};
+ if(ctx==='food'){
+  if(/not yet|no/.test(s))return{face:'concern',say:'Please eat something soon, Amma. Your tablet works better after food.',flag:'Appetite note: breakfast skipped'};
+  return{face:'speak',say:'Lovely! Enjoy your coffee, Amma. I will remind you about your tablet at eight.',flag:'Check-in saved: slept well, ate breakfast'};
+ }
+ if(/knee|hurt|pain|not much sleep|poor sleep/.test(s))return{face:'concern',say:'I am sorry your knee hurts, Amma. Is it worse than yesterday? Shall I ask a doctor to call you?',flag:'Pain + poor sleep logged → watch',next:'doctor'};
+ if(/tired|fever|hot|cough|unwell|weak|காய்ச்சல்|சோர்வ/.test(s))return{face:'concern',say:'You sounded tired this morning too, Amma. Do you feel hot? Shall I ask a doctor to call you?',flag:'Pattern: tired 2 days + fever words → flag "watch" → Karthik alerted',next:'doctor'};
+ if(/slept well|good|fine|nalla|நல்ல/.test(s))return{face:'speak',say:'That is good to hear, Amma! Have you had your breakfast yet?',flag:'Check-in: slept well, mood good',next:'food'};
+ if(/song|music|bhajan|பாட்டு/.test(s))return{face:'speak',say:'Here is an old film song for you, Amma. Shall I play another one after this?',flag:'Playing music · mood note: content'};
+ if(/otp|bank|money/.test(s))return{face:'concern',say:'Never share an OTP with anyone, Amma, not even if they say they are from the bank. I will let Karthik know about this call.',flag:'Scam warning → Karthik notified'};
+ return{face:'speak',say:'That is lovely, Amma. I will tell Karthik you are doing well today. Is there anything you need?',flag:'Chat logged to health log'};
+}
+// Buddy asked something → stay listening for her answer
+async function ask(ok,face,line,next){ctx=next;awaiting=true;chips(next);setMode(face);log('amp','Voice out → MAX98357A → speaker');await speak(line);if(!ok())return;if(face!=='med')setMode('listen');log('mic','Mic open, waiting for her answer…')}
+async function talk(text){
+ const wasAsked=awaiting;const ok=start();awaiting=false;
+ if(!wasAsked){log('touch','Head tap → TTP223 SIG HIGH on GPIO1');flash('tch',700);setMode('listen');await speak('Yes, Amma?');if(!ok())return}
+ setMode('listen');log('mic',`INMP441 → I2S 16 kHz audio on GPIO6 · heard: "${text}"`);flash('mic',2200);
+ await sleep(2200);if(!ok())return;
+ setMode('think');log('wifi','Streaming her voice to your server');flash('up',1200);
+ await sleep(1200);if(!ok())return;
+ log('server',`Speech-to-text → "${text}"`);const r=reply(text);
+ await sleep(400);if(!ok())return;
+ if(r.k==='sos'){ctx=null;chips('base');log('server','Heard "help" → SOS');return sos(ok,'voice')}
+ log('server','AI reply written · voice generated');flash('down',900);
+ await sleep(900);if(!ok())return;
+ if(r.flag)log('log',r.flag);
+ if(r.next)return ask(ok,r.face,r.say,r.next);
+ ctx=null;chips('base');setMode(r.face);log('amp','I2S audio out on GPIO7 → MAX98357A → speaker');
+ await speak(r.say);if(!ok())return;
+ await sleep(500);if(ok())setMode('idle');
+}
+async function sos(ok,why){
+ if(why==='fall'){
+  log('motion','MPU6050 via I2C (GPIO38/39): |a| 1.0 g → 3.4 g spike');flash('imu',2200);
+  await sleep(1100);if(!ok())return;
+  log('motion','Then 4 s of no movement → fall suspected');await sleep(1100);if(!ok())return;
+ }
+ setMode('sos');$('cancel').style.display='block';log('sos','Countdown started · 10 s to cancel');
+ speak("Amma, are you okay? Say I'm fine, or I will call for help.");
+ for(let i=10;i>0;i--){ST.cd=i;ST.t0=performance.now();await sleep(1000);if(!ok())return}
+ $('cancel').style.display='none';setMode('call');flash('up',2200);
+ log('wifi','SOS → ACKO emergency + Karthik · address, conditions, medicines');
+ speak('I am calling for help now, Amma.');
+ await sleep(2400);if(!ok())return;
+ setMode('help');flash('down',900);log('server','Ambulance dispatched · ETA 12 min · neighbour alerted');
+ await speak("Help is on the way, Amma. It will be here in about 12 minutes. Don't get up if you're hurt. Can you unlock the door?");
+}
+async function act(a){
+ if(a==='tap'){const ok=start();log('touch','Head tap → GPIO1 HIGH');flash('tch',700);ask(ok,'listen','Yes, Amma? I am listening.','base')}
+ else if(a==='morn'){const ok=start();log('timer','06:30 wake time → morning check-in');ask(ok,'speak','Good morning, Amma! How did you sleep last night?','morning')}
+ else if(a==='med'){const ok=start();log('timer','08:00 dose due · BP tablet');ask(ok,'med','Amma, time for your BP tablet, the small white one. Have you taken it?','med')}
+ else if(a==='fall'){const ok=start();awaiting=false;ctx=null;chips('base');sos(ok,'fall')}
+ else{start();awaiting=false;ctx=null;chips('base');clearAll();setMode('idle');$('reply').textContent='—';log('reset','Idle')}
+}
+document.querySelector('.acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b){unlock();act(b.dataset.a)}});
+chips('base');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){unlock();$('said').value=b.textContent;talk(b.textContent)}});
+$('sayf').addEventListener('submit',e=>{e.preventDefault();unlock();const v=$('said').value.trim();if(v)talk(v)});
+$('cancel').addEventListener('click',()=>{unlock();const ok=start();setMode('clear');flash('up',900);log('sos','Cancelled by Amma → quiet note to Karthik: "False alarm"');speak('All clear. I am so glad you are okay, Amma.').then(()=>{if(ok())setMode('idle')})});
+log('ready','Bench powered over USB-C · Wi-Fi joined');
+
+// ---------- 3D ----------
+function select(k){sel=k;renderInfo();if(typeof hilite==='function')hilite()}
+let hilite=null;
+renderInfo();
+if(!window.THREE){$('load').textContent='3D view could not load. The emulator and pin map below still work.';}
+else{
+const fig=$('fig');
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));fig.prepend(R.domElement);$('load').remove();
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200);
+const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.minDistance=3;ctl.maxDistance=42;ctl.maxPolarAngle=Math.PI*.48;
+const VIEWS={bot:[[3.4,3.6,8.6],[0,1.9,0]],open:[[2.2,7.2,-7.6],[-1.6,1.7,-.4]],metal:[[6.5,4.2,6],[0,3,-2.2]],face:[[0,2.1,5],[0,1.95,.8]],xray:[[6.4,4.8,6.6],[0,1.8,0]],all:[[0,15,19],[1.5,1,-.5]]};
+let goal=null,MODE='bot';const fit=v=>{const[p,t]=VIEWS[v],k=Math.min(2.3,Math.max(1,1.15/(cam.aspect||1)));return[t.map((x,i)=>x+(p[i]-x)*k),t]};function view(v){goal=fit(v);MODE=v==='all'?'wire':v==='xray'?'xray':'bot';OPEN=v==='open'?1:0;STUCK=v==='metal'?1:0;applyMode();if(v==='open')log('shell','Back opened on its side hinge · battery, magnets and boards visible');if(v==='metal')log('magnet','4 neodymium magnets in the back → snapped onto the steel door')}
+let OPEN=0,STUCK=0,op=0,mt=0;
+cam.position.set(...VIEWS.bot[0]);ctl.target.set(...VIEWS.bot[1]);let applyMode=()=>{};
+fig.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)});
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a4a45,.85));const dl=new THREE.DirectionalLight(0xffffff,.75);dl.position.set(6,16,9);scene.add(dl);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.65,metalness:.05},o));
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+const GOLD=M(0xd4a640,{metalness:.8,roughness:.3}),BLACK=M(0x151515);
+// breadboard
+const bb=box(20,.7,9.4,M(0xf1eee4));bb.position.y=-.35;scene.add(bb);
+[[4.3,0xd94040],[3.9,0x3a6ad9],[-3.9,0xd94040],[-4.3,0x3a6ad9]].forEach(([z,c])=>{const s=box(19.4,.02,.06,M(c));s.position.set(0,.01,z);scene.add(s)});
+const hole=new THREE.InstancedMesh(new THREE.BoxGeometry(.11,.02,.11),M(0x6d6a60),48*21),dm=new THREE.Object3D();let hi=0;
+for(let i=0;i<48;i++)for(let j=0;j<21;j++){if(j===10)continue;dm.position.set(-9.4+i*.4,.012,-4.1+j*.41);dm.updateMatrix();hole.setMatrixAt(hi++,dm.matrix)}hole.count=hi;scene.add(hole);
+const parts={},picks=[];
+function tagMeshes(g,id){g.traverse(o=>{if(o.isMesh){o.userData.part=id;picks.push(o)}})}
+// ESP32
+{const g=new THREE.Group(),pins={};
+ const pcb=box(7,.16,2.8,M(0x1c1e22));pcb.position.y=.62;g.add(pcb);
+ const sh=box(1.7,.26,1.7,M(0xc8ccd2,{metalness:.85,roughness:.28}));sh.position.set(-1.3,.83,0);g.add(sh);
+ const ant=box(.9,.06,1.7,M(0x24272c));ant.position.set(-2.55,.73,0);g.add(ant);
+ [-.55,.55].forEach(z=>{const u=box(.75,.28,.85,M(0xb9bdc4,{metalness:.8,roughness:.3}));u.position.set(3.25,.84,z*1.6);g.add(u)});
+ const fpc=box(.5,.1,1.5,M(0xe8e1d0));fpc.position.set(.9,.75,0);g.add(fpc);
+ const J1=['3V3','3V3b','RST','GPIO4','GPIO5','GPIO6','GPIO7','GPIO15','GPIO16','GPIO17','GPIO18','GPIO8','GPIO3','GPIO46','GPIO9','GPIO10','GPIO11','GPIO12','GPIO13','GPIO14','5V','GND'];
+ const J3=['GNDb','TX','RX','GPIO1','GPIO2','GPIO42','GPIO41','GPIO40','GPIO39','GPIO38','GPIO37','GPIO36','GPIO35','GPIO0','GPIO45','GPIO48','GPIO47','GPIO21','GPIO20','GPIO19','GNDc','GNDd'];
+ [[J1,1.25],[J3,-1.25]].forEach(([row,z])=>{const hb=box(6.7,.54,.26,BLACK);hb.position.set(0,.27,z);g.add(hb);row.forEach((n,i)=>{const p=new THREE.Vector3(-3.15+i*.3,.73,z);pins[n]=p;const pd=box(.13,.04,.13,GOLD);pd.position.copy(p);g.add(pd)})});
+ scene.add(g);tagMeshes(g,'esp');parts.esp={g,pins,label:[0,1.9,0]};}
+function board(id,o){
+ const g=new THREE.Group(),pins={},y=.85;g.position.set(...o.at);
+ const b=o.r?new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r,.1,40),M(o.c)):box(o.w,.1,o.d,M(o.c));b.position.y=y;g.add(b);
+ const hb=box(o.pins.length*.3,y,.26,BLACK);hb.position.set(0,y/2,o.pz);g.add(hb);
+ o.pins.forEach((n,i)=>{const p=new THREE.Vector3((i-(o.pins.length-1)/2)*.3,y+.07,o.pz);pins[n]=p;const pd=box(.13,.04,.13,GOLD);pd.position.copy(p);g.add(pd)});
+ (o.pins2||[]).forEach((n,i)=>{const p=new THREE.Vector3((i-.5)*.5,y+.2,o.pz2);pins[n]=p;const t=box(.4,.3,.4,M(0x2f8f4a));t.position.set(p.x,y+.12,p.z);g.add(t)});
+ if(o.chip){const ch=box(...o.chip,BLACK);ch.position.y=y+.08;g.add(ch)}
+ if(o.extra)o.extra(g,y);
+ if(!PARTS[id].own)b.material.transparent=true,b.material.opacity=.8;
+ scene.add(g);tagMeshes(g,id);parts[id]={g,pins,label:[0,1.8,0]};
+}
+board('mic',{at:[-6.6,0,3.1],r:.8,c:0x1d3b8f,pins:['SCK','WS','L/R','SD','VDD','GND'],pz:.5,extra:(g,y)=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.14,24),M(0xc8ccd2,{metalness:.8}));h.position.set(0,y+.1,-.15);g.add(h)}});
+board('amp',{at:[6.4,0,3.1],w:1.9,d:1.8,c:0x2c1449,pins:['LRC','BCLK','DIN','GAIN','SD','GND','VIN'],pz:.72,pins2:['SPK+','SPK−'],pz2:-.6,chip:[.5,.08,.5]});
+board('tch',{at:[-6.6,0,-3.2],w:1.1,d:1.5,c:0xb52b2b,pins:['SIG','VCC','GND'],pz:.6,extra:(g,y)=>{const pd=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.04,30),M(0xe6c25a,{metalness:.6}));pd.position.set(0,y+.07,-.2);g.add(pd)}});
+board('imu',{at:[6.4,0,-3.2],w:2,d:1.6,c:0x1f4fa8,pins:['VCC','GND','SCL','SDA'],pz:.66,chip:[.45,.08,.45]});
+// speaker
+{const g=new THREE.Group(),pins={};g.position.set(11.6,0,3.1);
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,1,40),M(0x1b1d20));body.position.y=.5;g.add(body);
+ const cone=new THREE.Mesh(new THREE.CylinderGeometry(1.2,.5,.12,40),M(0x3a3e44,{roughness:.9}));cone.position.y=1.04;g.add(cone);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.35,20,12,0,Math.PI*2,0,Math.PI/2),M(0x55595f));cap.position.y=1.06;g.add(cap);
+ [['+',-.3],['−',.3]].forEach(([n,z])=>{const p=new THREE.Vector3(-1.45,.5,z);pins[n]=p;const t=box(.18,.18,.18,GOLD);t.position.copy(p);g.add(t)});
+ scene.add(g);tagMeshes(g,'spk');parts.spk={g,pins,label:[0,2.1,0],cone,cap};}
+// round screen
+const tex=new THREE.CanvasTexture(fc);
+{const g=new THREE.Group(),pins={};g.position.set(0,0,-4.7);
+ const pcb=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,.12,48),M(0x1f3f8c));pcb.rotation.x=Math.PI/2;pcb.position.y=3.35;g.add(pcb);
+ const tab=box(2.3,1,.12,M(0x1f3f8c));tab.position.y=1.6;g.add(tab);
+ const bez=new THREE.Mesh(new THREE.CircleGeometry(1.62,48),M(0x0a0a0a));bez.position.set(0,3.35,.065);g.add(bez);
+ const scr=new THREE.Mesh(new THREE.CircleGeometry(1.5,64),new THREE.MeshBasicMaterial({map:tex}));scr.position.set(0,3.35,.07);g.add(scr);
+ const hb=box(2.2,.26,.26,BLACK);hb.position.set(0,1.0,.05);g.add(hb);
+ const leg=box(.3,1,.5,M(0xcfe3f0,{transparent:true,opacity:.35}));[-1,1].forEach(s=>{const l=leg.clone();l.position.set(s*1.3,.5,0);g.add(l)});
+ ['VCC','GND','SCL','SDA','DC','CS','RST'].forEach((n,i)=>{const p=new THREE.Vector3(-.9+i*.3,1.0,.2);pins[n]=p;const pd=box(.12,.12,.06,GOLD);pd.position.copy(p);g.add(pd)});
+ scene.add(g);tagMeshes(g,'lcd');parts.lcd={g,pins,label:[0,5.6,0]};}
+// cloud
+const cloud=new THREE.Group();cloud.position.set(-1,8.2,-1.5);
+[[0,0,0,1.1],[1.1,-.2,0,.85],[-1.1,-.25,0,.8],[.5,.5,0,.8],[-.4,.45,.2,.7]].forEach(([x,y,z,r])=>{const s=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),M(0xffffff,{transparent:true,opacity:.75,roughness:1}));s.position.set(x,y,z);cloud.add(s)});
+scene.add(cloud);
+scene.updateMatrixWorld(true);
+const wp=(id,pin)=>parts[id].g.localToWorld(parts[id].pins[pin].clone());
+const espPin=n=>({'GND':'GND','3V3':'3V3'}[n]||n);
+// power fan-out: alternate between duplicate pins
+let gi=0,vi=0;const GNDS=['GND','GNDb','GNDc','GNDd'],V3=['3V3','3V3b'];
+const wires=W.map((w,i)=>{
+ let a;
+ if(w[0]==='spk')a=wp('amp',w[2].replace('amp ',''));
+ else if(w[0]==='mic'&&w[1]==='L/R')a=wp('mic','GND');
+ else if(w[2]==='GND')a=wp('esp',GNDS[gi++%4]);
+ else if(w[2]==='3V3')a=wp('esp',V3[vi++%2]);
+ else a=wp('esp',espPin(w[2]));
+ const b=wp(w[0],w[1]);
+ const h=w[1]==='L/R'?.35:.9+(i%6)*.22,mid=a.clone().lerp(b,.5);mid.y=Math.max(a.y,b.y)+h*1.35;
+ const curve=new THREE.CatmullRomCurve3([a,a.clone().add(new THREE.Vector3(0,h,0)),mid,b.clone().add(new THREE.Vector3(0,h,0)),b]);
+ const mat=M(C[w[3]],{roughness:.45,emissive:C[w[3]],emissiveIntensity:.05,transparent:true,opacity:1});
+ const m=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.05,6),mat);m.userData.part=w[0];scene.add(m);
+ const dots=[];if(w[5]!=='p')for(let k=0;k<4;k++){const d=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:C[w[3]]}));d.visible=false;scene.add(d);dots.push(d)}
+ return{w,curve,m,mat,dots};
+});
+// wifi beam
+const ant=parts.esp.g.localToWorld(new THREE.Vector3(-2.55,.8,0));
+const beam=new THREE.CatmullRomCurve3([ant,ant.clone().add(new THREE.Vector3(0,3,0)),cloud.position.clone().add(new THREE.Vector3(0,-1.1,0))]);
+const bm=new THREE.Mesh(new THREE.TubeGeometry(beam,40,.03,5),new THREE.MeshBasicMaterial({color:C.wifi,transparent:true,opacity:.35}));scene.add(bm);
+const bdots=[...Array(5)].map(()=>{const d=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:C.wifi}));d.visible=false;scene.add(d);return d});
+hilite=()=>wires.forEach(x=>{const f=!sel||x.w[0]===sel||(sel==='amp'&&x.w[0]==='spk')||sel==='esp';x.mat.opacity=f?1:.12;x.mat.depthWrite=f});
+
+// ---------- Buddy, assembled (styled after the reference cube) ----------
+const bench=new THREE.Group();scene.children.slice().forEach(o=>{if(!o.isLight)bench.add(o)});scene.add(bench);
+function rr(w,h,r){const S=new THREE.Shape(),x=-w/2,y=-h/2;S.moveTo(x+r,y);S.lineTo(x+w-r,y);S.quadraticCurveTo(x+w,y,x+w,y+r);S.lineTo(x+w,y+h-r);S.quadraticCurveTo(x+w,y+h,x+w-r,y+h);S.lineTo(x+r,y+h);S.quadraticCurveTo(x,y+h,x,y+h-r);S.lineTo(x,y+r);S.quadraticCurveTo(x,y,x+r,y);return S}
+const ex=(sh,d)=>new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelThickness:.18,bevelSize:.18,bevelSegments:4,curveSegments:24});
+const bot=new THREE.Group(),body=new THREE.Group();bot.add(body);body.position.y=2.05;scene.add(bot);
+const shW=M(0xf3f1ea,{roughness:.5}),shO=M(0xee7a1c,{roughness:.55}),shells=[shW,shO];
+const fs=rr(3.2,3.2,.75),hl=new THREE.Path();hl.absarc(0,0,1.32,0,Math.PI*2,true);fs.holes.push(hl);
+const front=new THREE.Mesh(ex(fs,1.4),shW);front.position.z=-.25;body.add(front);
+const hinge=new THREE.Group();hinge.position.set(-1.8,0,-.46);body.add(hinge);
+const back=new THREE.Mesh(ex(rr(3.2,3.2,.75),1.1),shO);back.position.set(1.8,0,-1.37);hinge.add(back);
+[-.7,.7].forEach(y=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.55,16),M(0x2a2a2a));h.position.set(-1.8,y,-.46);body.add(h)});
+const MAG=M(0xc9ccd2,{metalness:.4,roughness:.25,emissive:0x2fd3e8,emissiveIntensity:0});
+[[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]].forEach(([x,y])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.06,24),MAG);m.rotation.x=Math.PI/2;m.position.set(1.8+x,y,-1.56);hinge.add(m)});
+// visible only when opened: boards on the front half, battery + magnet cups in the back half
+const openA=new THREE.Group(),openB=new THREE.Group();body.add(openA);hinge.add(openB);openA.visible=openB.visible=false;
+const oa=(m,p)=>{m.position.set(...p);openA.add(m)},ob=(m,p)=>{m.position.set(...p);openB.add(m)};
+oa(box(2.3,1.6,.1,M(0x1c1e22)),[0,.1,-.54]);oa(box(1,1,.2,M(0xc8ccd2,{metalness:.85,roughness:.3})),[-.4,.2,-.66]);
+oa(box(.8,.8,.08,M(0x2c1449)),[.75,-.95,-.56]);oa(box(.5,.5,.08,M(0x1d3b8f)),[-.9,-1.05,-.56]);
+const ribbon=box(.5,.08,1.0,M(0xe8b04a));ribbon.position.set(-1.45,.1,-.9);openA.add(ribbon);
+ob(box(2,1.2,.45,M(0x5f7d95,{metalness:.3})),[1.8,.25,-.25]);ob(box(.9,.5,.3,M(0x2b2e33)),[1.8,-1,-.2]);
+[[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]].forEach(([x,y])=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.12,20),M(0x9aa0a6,{metalness:.8}));c.rotation.x=Math.PI/2;c.position.set(1.8+x,y,-.12);openB.add(c)});
+const door=new THREE.Group();scene.add(door);door.visible=false;
+const steel=box(9,7.5,.3,M(0xc9ced3,{metalness:.35,roughness:.45}));steel.position.set(0,3.4,-4.3);door.add(steel);
+const handle=box(.25,2.6,.4,M(0x9aa0a6,{metalness:.4,roughness:.3}));handle.position.set(3.9,3.4,-3.95);door.add(handle);
+const doorLbl=document.createElement('div');doorLbl.className='lbl';doorLbl.textContent='Steel fridge door';doorLbl.style.display='none';fig.append(doorLbl);
+const well=new THREE.Mesh(new THREE.CylinderGeometry(1.32,1.32,.5,48,1,true),M(0x1a1a1a,{side:THREE.DoubleSide}));well.rotation.x=Math.PI/2;well.position.z=1.08;body.add(well);
+const face=new THREE.Mesh(new THREE.CircleGeometry(1.14,64),new THREE.MeshBasicMaterial({map:tex}));face.position.z=1.0;body.add(face);
+const blk=new THREE.Mesh(new THREE.RingGeometry(1.14,1.32,64),M(0x0b0b0b));blk.position.z=.99;body.add(blk);
+const bezel=new THREE.Mesh(new THREE.TorusGeometry(1.24,.1,16,72),M(0x8d9096,{metalness:.7,roughness:.35}));bezel.position.z=1.33;body.add(bezel);
+const glass=new THREE.Mesh(new THREE.CircleGeometry(1.16,64),M(0xffffff,{transparent:true,opacity:.07,roughness:.05,metalness:.6}));glass.position.z=1.05;body.add(glass);
+for(let i=0;i<4;i++)for(let j=0;j<3;j++){const g=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.1,10),M(0x222222));g.rotation.z=Math.PI/2;g.position.set(1.8,.45-i*.3,.55-j*.3);body.add(g)}
+const mh=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.1,10),M(0x111111));mh.position.set(0,1.79,.7);body.add(mh);
+const tz=new THREE.Mesh(new THREE.RingGeometry(.5,.56,40),new THREE.MeshBasicMaterial({color:0xd8d4c8,side:THREE.DoubleSide}));tz.rotation.x=-Math.PI/2;tz.position.set(0,1.785,-.4);body.add(tz);
+// dock
+const dock=new THREE.Mesh(ex(rr(4.2,4.2,1),.18),M(0x26292c,{roughness:.8}));dock.rotation.x=-Math.PI/2;dock.position.set(0,.02,.4-.05);bot.add(dock);
+dock.position.z=0.;dock.position.y=0;const led=box(1.6,.06,.06,new THREE.MeshBasicMaterial({color:0x36d27f}));led.position.set(0,.3,2.28);bot.add(led);
+// inside (shown in X-ray)
+const inner=new THREE.Group();inner.visible=false;body.add(inner);
+const IN=[];function part(mesh,pos,name,rot){mesh.position.set(...pos);if(rot)mesh.rotation.set(...rot);inner.add(mesh);if(name)IN.push({mesh,name})}
+part(box(2.1,1.4,.1,M(0x1c1e22)),[0,-.15,.1],'ESP32-S3');
+part(new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,.1,40),M(0x1f3f8c)),[0,0,.75],null,[Math.PI/2,0,0]);
+part(box(.7,.7,.06,M(0x2c1449)),[1.05,-.75,-.6],'Amp',[0,Math.PI/2,0]);
+part(new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.35,30),M(0x2b2e33)),[1.35,.15,-.4],'Speaker',[0,0,Math.PI/2]);
+part(new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.06,24),M(0x1d3b8f)),[0,1.45,.7],'Mic');
+part(box(.6,.06,.8,M(0xb52b2b)),[0,1.5,-.4],'Touch pad');
+part(box(.8,.06,.6,M(0x1f4fa8)),[-.9,-1.2,-.3],'Motion');
+part(box(1.9,.45,1.1,M(0x5f7d95,{metalness:.3})),[0,-1.2,-1.0],'Battery');
+part(new THREE.Mesh(new THREE.TorusGeometry(.6,.06,10,40),M(0xc8773a,{metalness:.8,roughness:.3})),[0,-1.62,-.2],'Charging coil',[Math.PI/2,0,0]);
+const inLbl=IN.map(({mesh,name})=>{const d=document.createElement('div');d.className='lbl';d.textContent=name;d.style.display='none';fig.append(d);return{mesh,d}});
+bot.traverse(o=>{if(o.isMesh){o.userData.part=o.parent===inner?'esp':'lcd';picks.push(o)}});
+applyMode=()=>{const w=MODE==='wire';bench.visible=w;bot.visible=!w;inner.visible=MODE==='xray';door.visible=!!STUCK&&!w;doorLbl.style.display=door.visible?'block':'none';
+ shells.forEach(m=>{m.transparent=MODE==='xray';m.opacity=MODE==='xray'?.16:1;m.depthWrite=MODE!=='xray'});
+ lbls.forEach(l=>{if(!w)l.d.style.display='none'});inLbl.forEach(l=>{if(MODE!=='xray')l.d.style.display='none'})};
+// labels
+const LBL=[...Object.keys(parts).map(k=>[k,PARTS[k].name,PARTS[k].own?'':'to buy']),['cloud','Your server: speech → AI → voice','']];
+const lbls=LBL.map(([k,n,t])=>{const d=document.createElement('div');d.className='lbl';d.textContent=n;if(t){const b=document.createElement('b');b.textContent=t;d.append(b)}fig.append(d);return{k,d}});
+const v3=new THREE.Vector3();
+function place(){const w=fig.clientWidth,h=fig.clientHeight;
+ if(MODE==='xray')inLbl.forEach(({mesh,d})=>{mesh.getWorldPosition(v3);v3.project(cam);d.style.display=v3.z<1?'block':'none';d.style.transform=`translate(${(v3.x*.5+.5)*w}px,${(-v3.y*.5+.5)*h}px) translate(-50%,-50%)`});
+ if(MODE!=='wire')return;
+ lbls.forEach(({k,d})=>{if(k==='cloud')v3.copy(cloud.position).add(new THREE.Vector3(0,1.7,0));else{const p=parts[k];v3.set(...p.label);p.g.localToWorld(v3)}v3.project(cam);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1;d.style.display=vis?'block':'none';d.style.transform=`translate(${(v3.x*.5+.5)*w}px,${(-v3.y*.5+.5)*h}px) translate(-50%,-100%)`})}
+// picking
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=R.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);const shown=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};const hit=ray.intersectObjects(picks.concat(wires.map(x=>x.m))).find(h=>shown(h.object));select(hit?hit.object.userData.part:null)});
+function size(){const w=fig.clientWidth,h=fig.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(fig);size();applyMode();{const[p,t]=fit('bot');cam.position.set(...p);ctl.target.set(...t)}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function loop(now){
+ drawFace();tex.needsUpdate=true;
+ wires.forEach(x=>{const g=x.w[4],act=on(g)||(x.w[5]==='p'&&['mic','amp','lcd','tch','imu','spk'].some(on));x.mat.emissiveIntensity=act?.7:.05;
+  x.dots.forEach((d,k)=>{d.visible=on(g)&&!still;if(d.visible){let t=(now/900+k/4)%1;if(x.w[5]==='in')t=1-t;d.position.copy(x.curve.getPointAt(t))}})});
+ const up=on('up'),dn=on('down');bm.material.opacity=up||dn?.9:.3;
+ bdots.forEach((d,k)=>{d.visible=(up||dn)&&!still;if(d.visible){let t=(now/700+k/5)%1;if(dn)t=1-t;d.position.copy(beam.getPointAt(t))}});
+ const s=parts.spk;const vib=on('spk')&&!still?Math.sin(now*.07)*.05:0;s.cone.position.y=1.04+vib;s.cap.position.y=1.06+vib;
+ cloud.position.y=8.2+Math.sin(now/1400)*.12;
+ if(MODE!=='wire'){const m=ST.mode,talkB=on('amp')&&!still?Math.abs(Math.sin(now/95))*.06:0;
+  body.position.y=2.05+(still?0:Math.sin(now/900)*.03)+talkB;
+  const lean=m==='listen'?-.08:m==='think'?.06:0;body.rotation.x+=(lean-body.rotation.x)*.08;
+  const tilt=m==='think'?.12:m==='concern'?-.08:0;body.rotation.z+=(tilt-body.rotation.z)*.06;
+  op+=((OPEN?1:0)-op)*(still?1:.06);mt+=((STUCK?1:0)-mt)*(still?1:.05);
+  hinge.rotation.y=op*Math.PI*.98;openA.visible=openB.visible=op>.04;
+  const snap=STUCK&&mt>.9?Math.sin(Math.min(1,(mt-.9)*10)*Math.PI)*.08:0;
+  bot.position.set(0,mt*1.2,-mt*2.3+snap);dock.visible=led.visible=mt<.5;
+  MAG.emissiveIntensity=STUCK&&mt>.8?.6+.3*Math.sin(now/200):0;
+  if(!still&&!OPEN&&!STUCK)body.rotation.y=Math.sin(now/2600)*.1;else body.rotation.y*=.9;
+  if(STUCK)body.rotation.x*=.5,body.position.y=2.05;
+  if(door.visible){v3.set(0,7.4,-4.3);v3.project(cam);doorLbl.style.transform=`translate(${(v3.x*.5+.5)*fig.clientWidth}px,${(-v3.y*.5+.5)*fig.clientHeight}px) translate(-50%,-100%)`}
+  const red=m==='sos'||m==='call';shW.emissive.setHex(red?0xff2020:0);shW.emissiveIntensity=red?.25*(.5+.5*Math.sin(now/180)):0;
+  led.material.color.setHex(red?0xff3b3b:m==='listen'?0x2fd3e8:on('amp')?0xffd23f:0x36d27f);}
+ if(goal){cam.position.lerp(v3.set(...goal[0]),.08);ctl.target.lerp(new THREE.Vector3(...goal[1]),.08);if(cam.position.distanceTo(v3.set(...goal[0]))<.05)goal=null}
+ ctl.update();R.render(scene,cam);place();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+if(!window.THREE){(function f(){drawFace();requestAnimationFrame(f)})()}
+}
+</script>
+</body>
+</html>

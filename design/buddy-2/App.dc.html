@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buddy app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#c4b5fd}a:hover{color:#ddd6fe}
+button,input{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.scr{scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:3px solid #67e8f9;outline-offset:2px}
+@keyframes sway{0%,100%{transform:rotateX(-14deg) rotateY(-30deg) translateY(0)}50%{transform:rotateX(-8deg) rotateY(22deg) translateY(-8px)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes ring{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+@keyframes wave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes breathe{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.9;transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: 'Euclid Circular B', Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.45; color: #f4f3f8; background: radial-gradient(380px 300px at 12% -4%, rgba(124,92,255,0.40), rgba(124,92,255,0) 70%), radial-gradient(340px 280px at 100% 30%, rgba(56,189,248,0.16), rgba(56,189,248,0) 70%), radial-gradient(420px 360px at 50% 110%, rgba(124,92,255,0.22), rgba(124,92,255,0) 70%), #07080d">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="position: absolute; left: 50%; top: 70px; width: 300px; height: 300px; margin-left: -150px; border-radius: 150px; background: {{aura}}; filter: blur(30px); animation: breathe 6s ease-in-out infinite; pointer-events: none"></div>
+</sc-if>
+
+<div class="scr" ref="{{scrollRef}}" style="position: absolute; inset: 0; overflow-y: auto; padding: 84px 20px 140px">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<main style="display: flex; flex-direction: column; gap: 26px">
+
+<section aria-label="Buddy" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<button onClick="{{hearNow}}" aria-label="Hear Buddy read its update aloud" style="border: 0; background: none; padding: 0; cursor: pointer; width: 170px; height: 150px; display: flex; align-items: center; justify-content: center; position: relative">
+<span aria-hidden="true" style="position: absolute; bottom: 6px; left: 50%; width: 140px; height: 24px; margin-left: -70px; border-radius: 50%; background: radial-gradient(closest-side, rgba(103,232,249,0.55), rgba(103,232,249,0))"></span>
+<span aria-hidden="true" style="position: absolute; bottom: 14px; left: 50%; width: 118px; height: 12px; margin-left: -59px; border-radius: 50%; background: linear-gradient(180deg,#2a2c3a,#12131b); box-shadow: 0 0 18px rgba(103,232,249,0.35)"></span>
+<span aria-hidden="true" style="display: block; width: 104px; height: 104px; perspective: 700px; margin-top: -20px">
+<span style="display: block; position: relative; width: 104px; height: 104px; transform-style: preserve-3d; animation: sway 9s ease-in-out infinite">
+<span style="position: absolute; inset: 7px; background: #e9e6df; transform: translateZ(45px)"></span>
+<span style="position: absolute; inset: 7px; background: #d8d4cb; transform: rotateY(90deg) translateZ(45px)"></span>
+<span style="position: absolute; inset: 7px; background: #d8d4cb; transform: rotateY(-90deg) translateZ(45px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(150deg,#fbfaf6,#e4e0d8); transform: translateZ(52px); display: flex; align-items: center; justify-content: center">
+<span style="width: 72px; height: 72px; border-radius: 36px; background: radial-gradient(circle at 50% 35%, #1b1c24, #050507); border: 4px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 9px">
+<span style="display: block; width: {{eW}}; height: {{eH}}; border-radius: {{eR}}; background: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,0.8); transform: translateY({{eY}}); animation: blink 5s infinite"></span>
+<span style="display: block; width: {{eW}}; height: {{eH}}; border-radius: {{eR}}; background: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,0.8); transform: translateY({{eY}}); animation: blink 5s infinite"></span>
+</span></span>
+<span style="position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(150deg,#f59e0b,#ea6c10); transform: rotateY(180deg) translateZ(52px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(90deg,#d9d5cc,#f1eee8); transform: rotateY(90deg) translateZ(52px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(90deg,#f1eee8,#cfcbc2); transform: rotateY(-90deg) translateZ(52px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(180deg,#ffffff,#ece9e2); transform: rotateX(90deg) translateZ(52px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 24px; background: #9e9a92; transform: rotateX(-90deg) translateZ(52px)"></span>
+</span></span>
+</button>
+<div style="text-align: center; max-width: 330px">
+<p aria-live="polite" style="font-size: 13px; color: #b8b7c8; display: flex; align-items: center; justify-content: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 4px; background: {{voiceDot}}"></span>{{voiceLabel}}</p>
+<p style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; line-height: 1.35; margin-top: 8px">{{nowLine}}</p>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16)">
+<button onClick="{{openTalk}}" style="flex: 1; min-height: 48px; border: 0; background: none; text-align: left; padding: 0 10px; color: #c9c7d6; cursor: text; font-size: 16px">Ask Buddy about Amma…</button>
+<button onClick="{{hearNow}}" aria-label="Hear Buddy's update" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.18); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg></button>
+<button onClick="{{micHome}}" aria-label="Talk to Buddy" style="width: 48px; height: 48px; border-radius: 24px; border: 0; background: linear-gradient(135deg,#7c5cff,#2f9fe0); color: #ffffff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v5"></path></svg></button>
+</div>
+<div class="scr" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px">
+<sc-for list="{{sugs}}" as="s" hint-placeholder-count="4"><button onClick="{{s.pick}}" style="flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05); font-size: 14px; cursor: pointer">{{s.label}}</button></sc-for>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="h-act" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-act" style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 18px; font-weight: 500">What I suggest</h2>
+<div style="border-radius: 24px; padding: 18px; background: linear-gradient(135deg, rgba(251,191,36,0.20), rgba(244,114,182,0.10)); border: 1px solid rgba(251,191,36,0.35)">
+<p style="font-size: 13px; font-weight: 600; color: #fcd34d">{{actTag}}</p>
+<h3 style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 19px; font-weight: 500; margin-top: 6px; line-height: 1.25">{{actTitle}}</h3>
+<p style="font-size: 15px; color: #dcdae6; margin-top: 6px">{{actBody}}</p>
+<sc-if value="{{notBooked}}" hint-placeholder-val="{{ true }}"><button onClick="{{book}}" style="margin-top: 14px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 0; background: #fbbf24; color: #1a1205; font-weight: 600; cursor: pointer">Book the call</button></sc-if>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{callAmma}}" style="min-height: 56px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg>Call Amma</button>
+<button onClick="{{voiceNote}}" style="min-height: 56px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"></path></svg>Voice note</button>
+</div>
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><p role="status" style="font-size: 14px; color: #a7f3d0; padding: 10px 14px; border-radius: 14px; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3)">{{toast}}</p></sc-if>
+</section>
+
+<section aria-labelledby="h-doc" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-doc" style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 18px; font-weight: 500">Amma's doctor</h2>
+<div style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<div style="display: flex; gap: 14px; align-items: center">
+<span aria-hidden="true" style="flex: none; width: 56px; height: 56px; border-radius: 28px; background: linear-gradient(135deg,#34d399,#2f9fe0); color: #04121a; font-family: 'Euclid Circular B', Figtree, sans-serif; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center">PR</span>
+<div style="flex: 1">
+<h3 style="font-size: 17px; font-weight: 600">Dr. Priya Raman</h3>
+<p style="font-size: 14px; color: #c9c7d6">General physician · ACKO Clinic, Koramangala</p>
+<p style="font-size: 13px; color: #b8b7c8">Speaks Tamil and English</p>
+</div>
+</div>
+<div style="margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: {{docBg}}; display: flex; gap: 10px; align-items: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{docC}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+<p style="flex: 1; font-size: 14px"><strong style="font-weight: 600">{{docStatus}}</strong><br><span style="color: #c9c7d6">{{docDetail}}</span></p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<button onClick="{{shareReport}}" style="min-height: 48px; border-radius: 999px; border: 0; background: #f4f3f8; color: #0b0b12; font-size: 14px; font-weight: 600; cursor: pointer">Share 7-day report</button>
+<button onClick="{{callClinic}}" style="min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; font-size: 14px; font-weight: 500; cursor: pointer">Call the clinic</button>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="h-glance" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 id="h-glance" style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 18px; font-weight: 500">Today at a glance</h2><button onClick="{{goInsights}}" style="border: 0; background: none; color: #c4b5fd; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 44px; padding: 0 4px">See trends</button></div>
+<div style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); display: flex; gap: 18px; align-items: center">
+<div role="img" aria-label="Amma pulse 72 out of 100. Sleep 5 hours 30 minutes, medicines 3 of 3 today, movement 1,940 steps, mood tired." style="position: relative; width: 124px; height: 124px; flex: none">
+<svg width="124" height="124" viewBox="0 0 132 132" aria-hidden="true" style="transform: rotate(-90deg)">
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="4">
+<circle cx="66" cy="66" r="56" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{g.track}}" stroke-dashoffset="{{g.off}}"></circle>
+<circle cx="66" cy="66" r="56" fill="none" stroke="{{g.c}}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{g.da}}" stroke-dashoffset="{{g.off}}"></circle>
+</sc-for>
+</svg>
+<div aria-hidden="true" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 32px; font-weight: 600; line-height: 1">72</span><span style="font-size: 12px; color: #b8b7c8; margin-top: 3px">Amma pulse</span></div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+<p style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 16px; font-weight: 500">Steady, a little tired</p>
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="4"><p style="display: flex; align-items: center; gap: 8px; font-size: 14px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{g.c}}"></span><span style="flex: 1; color: #c9c7d6">{{g.k}}</span><span style="font-weight: 600">{{g.v}}</span></p></sc-for>
+</div>
+</div>
+<div style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<h3 style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 16px; font-weight: 500">Amma's day</h3>
+<div style="position: relative; height: 56px; margin-top: 10px">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 23px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(167,139,250,0.4), rgba(255,255,255,0.10) 8%, rgba(255,255,255,0.10) 85%, rgba(255,255,255,0.04) 85%)"></div>
+<div aria-hidden="true" style="position: absolute; left: 85.6%; top: 12px; width: 2px; height: 32px; background: #f4f3f8; border-radius: 1px"></div>
+<sc-for list="{{ribbon}}" as="r" hint-placeholder-count="5">
+<button onClick="{{r.pick}}" aria-label="{{r.label}}" aria-pressed="{{r.pressed}}" style="position: absolute; left: {{r.left}}; top: 6px; width: 44px; height: 44px; margin-left: -22px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<span style="width: 28px; height: 28px; border-radius: 14px; border: 2px solid #07080d; background: {{r.c}}; color: #0b0b12; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: {{r.ring}}">{{r.g}}</span>
+</button>
+</sc-for>
+</div>
+<div aria-hidden="true" style="display: flex; justify-content: space-between; font-size: 12px; color: #a3a2b5"><span>6 am</span><span>noon</span><span>6 pm</span><span>now</span></div>
+<p aria-live="polite" style="margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,0.06); display: flex; gap: 10px"><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; color: #c9c7d6; white-space: nowrap">{{selTime}}</span><span style="flex: 1; font-weight: 500">{{selText}}</span></p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{today}}" as="v" hint-placeholder-count="4">
+<button onClick="{{goInsights}}" aria-label="{{v.aria}}" style="text-align: left; border-radius: 20px; padding: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); cursor: pointer">
+<span style="display: block; font-size: 13px; color: #b8b7c8">{{v.label}}</span>
+<span style="display: block; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 24px; font-weight: 600; margin-top: 2px">{{v.value}}</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: {{v.c}}; margin-top: 4px"><span aria-hidden="true">{{v.icon}}</span>{{v.note}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{isJournal}}" hint-placeholder-val="{{ false }}">
+<main style="display: flex; flex-direction: column; gap: 18px">
+<p style="font-size: 15px; color: #c9c7d6">Everything I noticed, plus what you added. Tap an entry to edit it.</p>
+<div class="scr" role="group" aria-label="Choose a day" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px">
+<sc-for list="{{dayTabs}}" as="d" hint-placeholder-count="7">
+<button onClick="{{d.pick}}" aria-pressed="{{d.pressed}}" aria-label="{{d.aria}}" style="flex: none; width: 54px; min-height: 72px; border-radius: 20px; border: 1px solid {{d.bd}}; background: {{d.bg}}; color: {{d.fg}}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+<span style="font-size: 12px">{{d.dow}}</span><span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">{{d.num}}</span><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: {{d.dot}}"></span></button>
+</sc-for>
+</div>
+<div class="scr" role="group" aria-label="Filter entries" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="6">
+<button onClick="{{f.pick}}" aria-pressed="{{f.pressed}}" style="flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid {{f.bd}}; background: {{f.bg}}; color: {{f.fg}}; font-size: 14px; font-weight: 500; cursor: pointer">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 20px; background: rgba(167,139,250,0.14); border: 1px solid rgba(167,139,250,0.3)">
+<span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 15px; background: #050507; border: 2px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 4px"><span style="width: 7px; height: 4px; border-radius: 0 0 4px 4px; background: #ffd23f"></span><span style="width: 7px; height: 4px; border-radius: 0 0 4px 4px; background: #ffd23f"></span></span>
+<p style="font-size: 15px; color: #ecebf3"><span class="sr">Buddy says: </span>{{daySummary}}</p>
+</div>
+<h2 class="sr">Entries for {{dayName}}</h2>
+<ul style="list-style: none; margin: 0; padding: 0 0 0 4px; position: relative">
+<li aria-hidden="true" style="position: absolute; left: 22px; top: 18px; bottom: 18px; width: 1px; background: linear-gradient(180deg, rgba(255,255,255,0.25), rgba(255,255,255,0.04))"></li>
+<sc-for list="{{entries}}" as="e" hint-placeholder-count="5">
+<li>
+<button onClick="{{e.open}}" aria-label="{{e.aria}}" style="width: 100%; text-align: left; border: 0; background: none; cursor: pointer; display: flex; gap: 14px; align-items: center; padding: 6px 0">
+<span aria-hidden="true" style="flex: none; width: 38px; height: 38px; border-radius: 19px; background: {{e.c}}; color: #0b0b12; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px #07080d">{{e.g}}</span>
+<span style="flex: 1; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10)">
+<span style="flex: 1"><span style="display: block; font-weight: 500">{{e.title}}</span><span style="display: block; font-size: 13px; color: #b8b7c8; margin-top: 2px">{{e.t}} · {{e.src}}</span></span>
+<span style="text-align: right"><span style="display: block; font-family: 'Euclid Circular B', Figtree, sans-serif; font-weight: 600; color: {{e.vc}}">{{e.val}}</span><span style="display: block; font-size: 12px; color: {{e.vc}}">{{e.stLabel}}</span></span>
+</span>
+</button>
+</li>
+</sc-for>
+</ul>
+<sc-if value="{{noEntries}}" hint-placeholder-val="{{ false }}"><p style="padding: 20px; text-align: center; color: #c9c7d6">Nothing of this kind on this day.</p></sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{isInsights}}" hint-placeholder-val="{{ false }}">
+<main style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<p style="font-size: 15px; color: #c9c7d6">How Amma is changing over time.</p>
+<div role="group" aria-label="Time range" style="display: flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.08)">
+<sc-for list="{{ranges}}" as="r" hint-placeholder-count="2"><button onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" aria-label="{{r.aria}}" style="min-height: 44px; min-width: 52px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 600; background: {{r.bg}}; color: {{r.fg}}">{{r.label}}</button></sc-for>
+</div>
+</div>
+
+<section aria-labelledby="h-story" style="border-radius: 24px; padding: 20px; background: linear-gradient(140deg, rgba(124,92,255,0.50), rgba(47,159,224,0.22)); border: 1px solid rgba(167,139,250,0.4)">
+<h2 id="h-story" style="font-size: 13px; font-weight: 600; color: #ede9fe">Buddy's {{rangeWord}} story</h2>
+<p style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; line-height: 1.35; margin-top: 8px">{{story}}</p>
+<button onClick="{{askStory}}" style="margin-top: 14px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: #f4f3f8; color: #160f2e; font-size: 14px; font-weight: 600; cursor: pointer">Ask Buddy why</button>
+</section>
+
+<section aria-labelledby="h-temp" style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 id="h-temp" style="font-size: 16px; font-weight: 600">Temperature</h2><p style="font-size: 13px; color: #fcd34d">{{tempNote}}</p></div>
+<svg width="100%" height="130" viewBox="0 0 310 130" preserveAspectRatio="none" role="img" aria-label="{{tempAria}}" style="display: block; margin-top: 12px">
+<rect x="0" y="62" width="310" height="34" rx="6" fill="rgba(255,255,255,0.10)"></rect>
+<polyline points="{{tempPts}}" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline>
+</svg>
+<p aria-hidden="true" style="display: flex; justify-content: space-between; font-size: 12px; color: #a3a2b5"><span>{{rStart}}</span><span>Band: her normal 97.2–98.6°F</span><span>Today</span></p>
+</section>
+
+<section aria-labelledby="h-sleep" style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="h-sleep" style="font-size: 16px; font-weight: 600">Sleep</h2><p style="font-size: 13px; color: #c9c7d6">Average {{sleepAvg}}</p></div>
+<div role="img" aria-label="{{sleepAria}}" style="display: flex; align-items: flex-end; gap: {{barGap}}; height: 100px; margin-top: 14px">
+<sc-for list="{{sleepBars}}" as="b" hint-placeholder-count="7"><div aria-hidden="true" style="flex: 1; min-width: 0; border-radius: 999px; height: {{b.h}}; background: {{b.c}}"></div></sc-for>
+</div>
+<p aria-hidden="true" style="display: flex; justify-content: space-between; font-size: 12px; color: #a3a2b5; margin-top: 6px"><span>{{rStart}}</span><span>Amber: under 6 hours</span><span>Today</span></p>
+</section>
+
+<section aria-labelledby="h-meds" style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="h-meds" style="font-size: 16px; font-weight: 600">Medicines this week</h2><p style="font-size: 13px; color: #86efac">19 of 20 taken</p></div>
+<div role="img" aria-label="All morning and afternoon doses taken. Sunday afternoon taken late. Sunday night missed. Monday night still due." style="display: grid; grid-template-columns: 78px repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 14px; align-items: center">
+<sc-for list="{{medGrid}}" as="c" hint-placeholder-count="32"><span aria-hidden="true" style="height: 26px; border-radius: 8px; background: {{c.bg}}; color: {{c.fg}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: {{c.j}}">{{c.t}}</span></sc-for>
+</div>
+<p aria-hidden="true" style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #c9c7d6; margin-top: 10px"><span>✓ taken</span><span>L late</span><span>✕ missed</span><span>· due</span></p>
+</section>
+
+<section aria-labelledby="h-pat" style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<h2 id="h-pat" style="font-size: 13px; font-weight: 600; color: #67e8f9">A pattern I noticed</h2>
+<p style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 18px; line-height: 1.35; margin-top: 6px">When Amma sleeps under 6 hours, she sounds tired the next morning. That's happened 4 of the last 5 times.</p>
+<div aria-hidden="true" style="display: flex; gap: 8px; margin-top: 14px">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="5"><div style="flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: center"><span style="width: 100%; height: 10px; border-radius: 5px; background: #fbbf24"></span><span style="width: 100%; height: 10px; border-radius: 5px; background: {{p.c}}"></span><span style="font-size: 12px; color: #a3a2b5">{{p.d}}</span></div></sc-for>
+</div>
+<p style="font-size: 13px; color: #c9c7d6; margin-top: 10px">Top bar: short night. Bottom bar: tired voice the next day (grey means she sounded fine).</p>
+</section>
+
+<section aria-labelledby="h-rep" style="border-radius: 24px; padding: 18px; background: rgba(52,211,153,0.10); border: 1px solid rgba(52,211,153,0.3); display: flex; gap: 14px; align-items: center">
+<div style="flex: 1"><h2 id="h-rep" style="font-size: 16px; font-weight: 600">Report for Dr. Priya</h2><p style="font-size: 14px; color: #c9c7d6; margin-top: 2px">These trends as one page, ready for her consult.</p></div>
+<button onClick="{{shareReport}}" style="min-height: 48px; padding: 0 16px; border-radius: 999px; border: 0; background: #34d399; color: #04121a; font-size: 14px; font-weight: 600; cursor: pointer">Share</button>
+</section>
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}"><p role="status" style="font-size: 14px; color: #a7f3d0; padding: 10px 14px; border-radius: 14px; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3)">{{toast}}</p></sc-if>
+</main>
+</sc-if>
+</div>
+
+<header style="position: absolute; left: 0; right: 0; top: 0; padding: 18px 20px 14px; display: flex; align-items: center; gap: 12px; background: linear-gradient(180deg, rgba(7,8,13,0.96) 60%, rgba(7,8,13,0))">
+<div style="flex: 1">
+<p style="font-size: 13px; color: #b8b7c8">{{pageSub}}</p>
+<h1 style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1">{{pageTitle}}</h1>
+</div>
+<button onClick="{{openDevice}}" aria-label="{{deviceAria}}" style="flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07); cursor: pointer">
+<span aria-hidden="true" style="position: relative; width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(150deg,#fbfaf6,#dcd8cf); display: flex; align-items: center; justify-content: center"><span style="width: 28px; height: 28px; border-radius: 14px; background: #050507; border: 2px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 3px"><span style="width: 7px; height: 4px; border-radius: 0 0 4px 4px; background: #ffd23f"></span><span style="width: 7px; height: 4px; border-radius: 0 0 4px 4px; background: #ffd23f"></span></span><span style="position: absolute; right: -2px; top: -2px; width: 11px; height: 11px; border-radius: 6px; background: #4ade80; border: 2px solid #07080d"></span></span>
+<span style="font-size: 14px; font-weight: 500">Buddy</span>
+</button>
+</header>
+
+<sc-if value="{{showFab}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{openLog}}" aria-label="Log something for Amma" aria-expanded="false" style="position: absolute; right: 20px; bottom: 108px; width: 58px; height: 58px; border-radius: 29px; border: 0; background: #f4f3f8; color: #0b0b12; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(0,0,0,0.5)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</sc-if>
+
+<nav aria-label="Main" style="position: absolute; left: 20px; right: 20px; bottom: 22px; display: flex; gap: 4px; padding: 6px; border-radius: 34px; background: rgba(18,19,28,0.9); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(24px); box-shadow: 0 18px 40px rgba(0,0,0,0.55)">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" aria-current="{{t.cur}}" style="flex: 1; min-height: 56px; border: 0; border-radius: 28px; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}; font-size: 14px; font-weight: {{t.fw}}; display: flex; align-items: center; justify-content: center; gap: 8px">
+<sc-if value="{{t.isHome}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></sc-if>
+<sc-if value="{{t.isJournal}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"></path></svg></sc-if>
+<sc-if value="{{t.isInsights}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"></path><path d="M6 16l4-5 3 3 5-7"></path></svg></sc-if>
+{{t.label}}</button>
+</sc-for>
+</nav>
+
+<sc-if value="{{talkOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Talk to Buddy" style="position: absolute; inset: 0; background: radial-gradient(420px 360px at 50% 0%, rgba(124,92,255,0.45), rgba(124,92,255,0) 70%), #07080d; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; padding: 16px 16px 6px">
+<button onClick="{{closeTalk}}" aria-label="Close and go back" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<h1 style="flex: 1; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 500">Talk to Buddy</h1>
+</div>
+<div class="scr" ref="{{chatRef}}" style="flex: 1; overflow-y: auto; padding: 8px 18px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px 0 4px">
+<div aria-hidden="true" style="position: relative; width: 110px; height: 110px; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{isListening}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; border-radius: 55px; border: 2px solid #67e8f9; animation: ring 1.4s ease-out infinite"></span><span style="position: absolute; inset: 0; border-radius: 55px; border: 2px solid #a78bfa; animation: ring 1.4s ease-out .7s infinite"></span></sc-if>
+<span style="width: 100px; height: 100px; border-radius: 50px; background: radial-gradient(circle at 50% 35%, #1b1c24, #050507); border: 4px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 0 40px {{faceGlow}}">
+<span style="display: block; width: {{eW}}; height: {{eH}}; border-radius: {{eR}}; background: #ffd23f; transform: translateY({{eY}}); animation: blink 5s infinite"></span>
+<span style="display: block; width: {{eW}}; height: {{eH}}; border-radius: {{eR}}; background: #ffd23f; transform: translateY({{eY}}); animation: blink 5s infinite"></span>
+</span>
+</div>
+<p aria-live="polite" style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 500">{{talkTitle}}</p>
+<p style="font-size: 13px; color: #b8b7c8; text-align: center">I speak Tamil and English. Every answer also appears as text.</p>
+<sc-if value="{{showWave}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="display: flex; gap: 4px; align-items: center; height: 26px"><sc-for list="{{waveBars}}" as="w" hint-placeholder-count="9"><span style="display: block; width: 4px; height: 26px; border-radius: 2px; background: {{w.c}}; animation: wave 0.9s ease-in-out infinite; animation-delay: {{w.d}}"></span></sc-for></div></sc-if>
+</div>
+<div role="log" aria-live="polite" aria-label="Conversation" style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; justify-content: {{m.side}}">
+<div style="max-width: 86%; padding: 12px 14px; border-radius: {{m.rad}}; background: {{m.bg}}; border: 1px solid {{m.bd}}">
+<p><span class="sr">{{m.who}}: </span>{{m.text}}</p>
+<sc-if value="{{m.isBars}}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Sleep, last 7 nights: about 7 hours most nights, 5 hours Sunday, 5 and a half Monday." style="display: flex; align-items: flex-end; gap: 6px; height: 64px; margin-top: 12px"><sc-for list="{{m.bars}}" as="b" hint-placeholder-count="7"><div aria-hidden="true" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; border-radius: 6px; height: {{b.h}}; background: {{b.c}}"></div><div style="font-size: 11px; color: #b8b7c8">{{b.d}}</div></div></sc-for></div></sc-if>
+<sc-if value="{{m.isLine}}" hint-placeholder-val="{{ false }}"><svg width="230" height="70" viewBox="0 0 230 70" role="img" aria-label="Temperature over 7 days, steady near 98 degrees, rising to 99.8 today, above her normal band." style="display: block; margin-top: 12px; max-width: 100%"><rect x="0" y="34" width="230" height="22" rx="5" fill="rgba(255,255,255,0.10)"></rect><polyline points="{{m.pts}}" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></polyline></svg><p style="font-size: 12px; color: #b8b7c8">Shaded band: her normal range</p></sc-if>
+<sc-if value="{{m.isRows}}" hint-placeholder-val="{{ false }}"><ul style="list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{m.rows}}" as="r" hint-placeholder-count="3"><li style="display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.06)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{r.c}}"></span><span style="flex: 1; color: #dcdae6">{{r.k}}</span><span style="font-weight: 600">{{r.v}}</span></li></sc-for></ul></sc-if>
+<sc-if value="{{m.isLogged}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(103,232,249,0.12); border: 1px solid rgba(103,232,249,0.35)"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; background: #67e8f9; color: #0b0b12; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{m.g}}</span><div style="flex: 1"><p style="font-weight: 600">{{m.val}}</p><p style="font-size: 12px; color: #b8b7c8">Added to Amma's journal · 7:42 pm</p></div><button onClick="{{goJournal}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; font-size: 13px; cursor: pointer">View</button></div></sc-if>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="padding: 8px 16px 22px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid rgba(255,255,255,0.08); background: rgba(10,11,18,0.92)">
+<div class="scr" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px">
+<sc-for list="{{sugs}}" as="s" hint-placeholder-count="5"><button onClick="{{s.pick}}" style="flex: none; white-space: nowrap; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05); font-size: 14px; cursor: pointer">{{s.label}}</button></sc-for>
+</div>
+<form onSubmit="{{submit}}" style="display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16)">
+<label style="flex: 1; display: flex"><span class="sr">Message Buddy</span><input value="{{input}}" onChange="{{setInput}}" placeholder="Ask or log something" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: 16px; color: #f4f3f8"></label>
+<button type="button" onClick="{{mic}}" aria-label="Speak to Buddy" style="width: 48px; height: 48px; border-radius: 24px; border: 0; background: linear-gradient(135deg,#7c5cff,#2f9fe0); color: #ffffff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v5"></path></svg></button>
+</form>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{deviceOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Buddy device" style="position: absolute; inset: 0; background: radial-gradient(420px 360px at 50% 0%, rgba(56,189,248,0.22), rgba(56,189,248,0) 70%), #07080d; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; padding: 16px 16px 6px">
+<button onClick="{{closeDevice}}" aria-label="Close and go back" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<h1 style="flex: 1; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 500">Buddy</h1>
+</div>
+<div class="scr" style="flex: 1; overflow-y: auto; padding: 8px 20px 30px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 16px">
+<div aria-hidden="true" style="width: 92px; height: 92px; perspective: 600px; flex: none; display: flex; align-items: center; justify-content: center">
+<span style="display: block; position: relative; width: 74px; height: 74px; transform-style: preserve-3d; animation: sway 9s ease-in-out infinite">
+<span style="position: absolute; inset: 0; border-radius: 18px; background: linear-gradient(150deg,#fbfaf6,#e4e0d8); transform: translateZ(37px); display: flex; align-items: center; justify-content: center"><span style="width: 52px; height: 52px; border-radius: 26px; background: #050507; border: 3px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 6px"><span style="width: 11px; height: 6px; border-radius: 0 0 6px 6px; background: #ffd23f"></span><span style="width: 11px; height: 6px; border-radius: 0 0 6px 6px; background: #ffd23f"></span></span></span>
+<span style="position: absolute; inset: 0; border-radius: 18px; background: #ea6c10; transform: rotateY(180deg) translateZ(37px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 18px; background: #e4e0d8; transform: rotateY(90deg) translateZ(37px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 18px; background: #d6d2c9; transform: rotateY(-90deg) translateZ(37px)"></span>
+<span style="position: absolute; inset: 0; border-radius: 18px; background: #f6f4ef; transform: rotateX(90deg) translateZ(37px)"></span>
+</span>
+</div>
+<div><h2 style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 24px; font-weight: 500">Amma's Buddy</h2><p style="font-size: 14px; color: #c9c7d6">Bedroom · on the dock · online</p></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="border-radius: 22px; padding: 14px; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.35)"><p style="font-size: 13px; color: #c9c7d6">Battery</p><p style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 24px; font-weight: 600">82%</p><p style="font-size: 13px; color: #86efac">Charging on dock</p></div>
+<button onClick="{{toggleMic}}" aria-pressed="{{micPressed}}" aria-label="Microphone. {{micLabel}}. {{micHint}}" style="text-align: left; border-radius: 22px; padding: 14px; background: {{micBg}}; border: 1px solid {{micBd}}; cursor: pointer"><span style="display: block; font-size: 13px; color: #c9c7d6">Microphone</span><span style="display: block; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 22px; font-weight: 600">{{micLabel}}</span><span style="display: block; font-size: 13px; color: {{micC}}">{{micHint}}</span></button>
+<div style="border-radius: 22px; padding: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)"><p id="vol-l" style="font-size: 13px; color: #c9c7d6">Voice volume</p><div style="display: flex; align-items: center; gap: 6px; margin-top: 6px"><button onClick="{{volDown}}" aria-label="Lower volume" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,0.12); cursor: pointer; font-size: 18px">−</button><span aria-live="polite" style="flex: 1; text-align: center; font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 20px; font-weight: 600">{{vol}}</span><button onClick="{{volUp}}" aria-label="Raise volume" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,0.12); cursor: pointer; font-size: 18px">+</button></div></div>
+<div style="border-radius: 22px; padding: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)"><p style="font-size: 13px; color: #c9c7d6">Connection</p><p style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 22px; font-weight: 600">Strong</p><p style="font-size: 13px; color: #c9c7d6">Data SIM</p></div>
+</div>
+<section aria-labelledby="h-rt" style="border-radius: 24px; padding: 18px 18px 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<h2 id="h-rt" style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 17px; font-weight: 500">Amma's routine</h2>
+<p style="font-size: 14px; color: #c9c7d6; margin-top: 2px">What I do for her each day</p>
+<sc-for list="{{routine}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 8px">
+<span style="width: 52px; font-family: 'Euclid Circular B', Figtree, sans-serif; color: #c9c7d6">{{r.t}}</span>
+<span style="flex: 1; font-weight: 500">{{r.what}}</span>
+<button onClick="{{r.toggle}}" role="switch" aria-checked="{{r.pressed}}" aria-label="{{r.what}} at {{r.t}}" style="width: 56px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center"><span style="width: 52px; height: 32px; border-radius: 16px; padding: 3px; box-sizing: border-box; background: {{r.track}}; display: flex; justify-content: {{r.side}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #ffffff; display: block"></span></span></button>
+</div>
+</sc-for>
+</section>
+<section aria-labelledby="h-share" style="border-radius: 24px; padding: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12)">
+<h2 id="h-share" style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 17px; font-weight: 500">What Amma lets me share</h2>
+<ul style="list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px">
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #86efac">✓</span>Shared: daily summary and medicines</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #86efac">✓</span>Shared: health answers and emergencies</li>
+<li style="display: flex; gap: 10px; color: #c9c7d6"><span aria-hidden="true" style="color: #fca5a5">✕</span>Never shared: recordings of her conversations</li>
+</ul>
+<p style="font-size: 13px; color: #b8b7c8; margin-top: 12px">She told me in Tamil on 2 Dec. Only she can change it.</p>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{logOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Log something for Amma" style="position: absolute; inset: 0; background: rgba(3,3,8,0.8); backdrop-filter: blur(10px)">
+<button onClick="{{closeLog}}" aria-label="Close log menu" tabindex="-1" style="position: absolute; inset: 0; border: 0; background: transparent; cursor: default"></button>
+<div style="position: absolute; right: 23px; bottom: 180px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px">
+<button onClick="{{logByVoice}}" style="display: flex; align-items: center; gap: 14px; min-height: 52px; border: 0; background: none; cursor: pointer; padding: 0; animation: pop .28s ease-out both; animation-delay: .32s">
+<span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; color: #f4f3f8">TELL BUDDY</span>
+<span aria-hidden="true" style="width: 52px; height: 52px; border-radius: 26px; background: linear-gradient(135deg,#7c5cff,#2f9fe0); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v5"></path></svg></span>
+</button>
+<sc-for list="{{logTypes}}" as="t" hint-placeholder-count="8">
+<button onClick="{{t.pick}}" style="display: flex; align-items: center; gap: 14px; min-height: 52px; border: 0; background: none; cursor: pointer; padding: 0; animation: pop .28s ease-out both; animation-delay: {{t.delay}}">
+<span style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; color: #f4f3f8">{{t.caps}}</span>
+<span aria-hidden="true" style="width: 52px; height: 52px; border-radius: 26px; background: #3a3c4c; border: 1px solid rgba(255,255,255,0.18); color: {{t.c}}; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{t.g}}</span>
+</button>
+</sc-for>
+</div>
+<button onClick="{{closeLog}}" aria-label="Close log menu" style="position: absolute; right: 20px; bottom: 108px; width: 58px; height: 58px; border-radius: 29px; border: 1px solid rgba(255,255,255,0.22); background: #2e3040; color: #f4f3f8; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-if>
+
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(3,3,8,0.7); backdrop-filter: blur(8px); display: flex; align-items: flex-end">
+<form onSubmit="{{save}}" role="dialog" aria-modal="true" aria-label="{{sheetTitle}}" style="width: 100%; border-radius: 32px 32px 0 0; padding: 14px 20px 30px; background: #12131c; border-top: 1px solid rgba(255,255,255,0.14); display: flex; flex-direction: column; gap: 12px">
+<div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.25); margin: 0 auto 4px"></div>
+<h2 style="font-family: 'Euclid Circular B', Figtree, sans-serif; font-size: 22px; font-weight: 500">{{sheetTitle}}</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #c9c7d6">{{fieldLabel}}<span style="display: flex; align-items: center; gap: 8px"><input value="{{dVal}}" onChange="{{setVal}}" placeholder="{{fieldPh}}" style="flex: 1; min-width: 0; min-height: 50px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.06); padding: 0 14px; font-size: 16px; color: #f4f3f8"><span style="min-width: 44px; font-size: 15px; color: #dcdae6">{{fieldUnit}}</span></span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #c9c7d6">Time<input value="{{dTime}}" onChange="{{setTime}}" style="min-height: 50px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.06); padding: 0 14px; font-size: 16px; color: #f4f3f8"></label>
+<p style="font-size: 13px; color: #b8b7c8">{{sheetHint}}</p>
+<div style="display: flex; gap: 8px">
+<sc-if value="{{canDelete}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{del}}" style="min-height: 52px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(248,113,113,0.5); background: transparent; color: #fca5a5; cursor: pointer; font-weight: 500">Delete</button></sc-if>
+<button type="button" onClick="{{closeSheet}}" style="flex: 1; min-height: 52px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; cursor: pointer; font-weight: 500">Cancel</button>
+<button type="submit" style="flex: 1; min-height: 52px; border-radius: 999px; border: 0; background: #f4f3f8; color: #0b0b12; cursor: pointer; font-weight: 600">Save</button>
+</div>
+</form>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startTab":{"editor":"enum","options":["home","journal","insights","talk","device"],"default":"home"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const E = (id, d, t, kind, title, val, src, st) => ({ id, d, t, kind, title, val, src, st: st || 'ok' });
+    const st0 = props.startTab || 'home';
+    this.state = {
+      tab: ['home', 'journal', 'insights'].includes(st0) ? st0 : 'home', talk: st0 === 'talk', device: st0 === 'device',
+      voice: 'idle', booked: false, sel: 'hot', day: 'mon', filter: 'all', range: 7, toast: '',
+      input: '', qi: 0, logOpen: false, sheet: null, dVal: '', dTime: '', mic: true, vol: 70,
+      routine: { chk: true, bp: true, sug: true, night: true, bed: true },
+      msgs: [{ id: 1, me: false, text: 'Hi Karthik. Amma’s resting now. Ask me anything about her day, or tell me something to log.' }],
+      entries: [
+        E(1, 'mon', '07:40', 'chk', 'Morning check-in', 'Tired', 'Buddy heard', 'watch'),
+        E(2, 'mon', '08:02', 'med', 'BP tablet', 'Taken', 'Buddy'),
+        E(3, 'mon', '08:30', 'vital', 'BP', '132/84', 'Cuff'),
+        E(4, 'mon', '09:15', 'walk', 'Walk', '25 min', 'Buddy'),
+        E(5, 'mon', '13:00', 'med', 'Sugar tablet', 'Taken', 'Buddy'),
+        E(6, 'mon', '13:20', 'vital', 'Sugar', '118', 'Glucometer'),
+        E(7, 'mon', '18:10', 'sym', 'Felt hot', '99.8°F', 'Thermometer', 'watch'),
+        E(8, 'sun', '07:55', 'chk', 'Morning check-in', '5 h sleep', 'Buddy heard', 'watch'),
+        E(9, 'sun', '08:04', 'med', 'BP tablet', 'Taken', 'Buddy'),
+        E(10, 'sun', '13:20', 'med', 'Sugar tablet', '20 min late', 'Buddy', 'watch'),
+        E(11, 'sun', '20:30', 'med', 'Night tablet', 'Missed', 'Buddy', 'miss'),
+        E(12, 'sun', '21:10', 'chk', 'Bhajans', 'Happy', 'Buddy heard'),
+        E(13, 'sat', '07:30', 'chk', 'Morning check-in', 'Good', 'Buddy heard'),
+        E(14, 'sat', '08:00', 'med', 'BP tablet', 'Taken', 'Buddy'),
+        E(15, 'sat', '10:05', 'walk', 'Temple walk', '40 min', 'Buddy'),
+        E(16, 'sat', '18:30', 'chk', 'Video call with you', '22 min', 'Buddy'),
+        E(17, 'fri', '07:35', 'chk', 'Morning check-in', 'Good', 'Buddy heard'),
+        E(18, 'fri', '08:30', 'vital', 'BP', '129/82', 'Cuff'),
+        E(19, 'fri', '09:20', 'walk', 'Walk', '30 min', 'Buddy'),
+        E(20, 'thu', '07:40', 'chk', 'Morning check-in', 'Good', 'Buddy heard'),
+        E(21, 'thu', '13:05', 'med', 'Sugar tablet', 'Taken', 'Buddy'),
+        E(22, 'wed', '07:50', 'chk', 'Morning check-in', 'Knee ache', 'Buddy heard', 'watch'),
+        E(23, 'wed', '08:30', 'vital', 'BP', '131/85', 'Cuff'),
+        E(24, 'tue', '07:45', 'chk', 'Morning check-in', 'Good', 'Buddy heard'),
+        E(25, 'tue', '09:10', 'walk', 'Walk', '28 min', 'Buddy')
+      ]
+    };
+    this.scrollRef = el => { this.scrollEl = el; };
+    this.chatRef = el => { this.chatEl = el; };
+    this.timers = [];
+  }
+  componentDidUpdate(prev, ps) {
+    if (this.chatEl && ps && ps.msgs.length !== this.state.msgs.length) this.chatEl.scrollTop = this.chatEl.scrollHeight;
+    if (this.scrollEl && ps && ps.tab !== this.state.tab) this.scrollEl.scrollTop = 0;
+  }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); try { window.speechSynthesis.cancel(); } catch (e) {} }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  prime() { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {} }
+  flash(t) { this.setState({ toast: t }); this.later(() => this.setState({ toast: '' }), 4000); }
+  say(text) {
+    this.setState({ voice: 'speaking' });
+    let done = false; const end = () => { if (!done) { done = true; this.setState({ voice: 'idle' }); } };
+    try { const s = window.speechSynthesis; s.cancel(); const u = new SpeechSynthesisUtterance(text); const v = s.getVoices().find(x => /en-IN/i.test(x.lang)) || s.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; u.rate = 0.98; u.onend = end; u.onerror = end; s.speak(u); } catch (e) {}
+    this.later(end, Math.min(9000, Math.max(2200, text.length * 62)));
+  }
+  pts(arr, lo, hi, W, H, pad) {
+    const p = pad || 4, n = arr.length;
+    return arr.map((v, i) => { const x = n === 1 ? W / 2 : p + i * (W - 2 * p) / (n - 1); const y = H - p - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (H - 2 * p); return x.toFixed(1) + ',' + y.toFixed(1); }).join(' ');
+  }
+  addEntry(x) { const id = Date.now() + Math.random(); this.setState(st => ({ entries: st.entries.concat([Object.assign({ id, d: 'mon', t: '19:42', st: 'ok', edited: true }, x)]) })); }
+  reply(q) {
+    const s = q.toLowerCase(), D = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon'], SL = [7.2, 6.8, 7, 6.5, 6.2, 5, 5.5];
+    const bp = s.match(/(\d{2,3})\s*(?:\/|over)\s*(\d{2,3})/);
+    if (/log|add|note/.test(s) && (bp || /bp|pressure/.test(s))) { const v = bp ? bp[1] + '/' + bp[2] : '128/82'; this.addEntry({ kind: 'vital', title: 'BP', val: v, src: 'You, by voice' }); return { text: 'Done. I’ve logged BP ' + v + ' for 7:42 pm. That’s inside her usual range.', isLogged: true, val: 'BP ' + v + ' mmHg', g: 'BP' }; }
+    const num = s.match(/(\d{2,3})/);
+    if (/log|add/.test(s) && /sugar/.test(s)) { const v = num ? num[1] : '120'; this.addEntry({ kind: 'vital', title: 'Sugar', val: v, src: 'You, by voice' }); return { text: 'Logged her sugar at ' + v + ' mg/dL. That’s in range.', isLogged: true, val: 'Sugar ' + v + ' mg/dL', g: 'mg' }; }
+    if (/sleep|slept/.test(s)) return { text: 'She slept 5 h 30 m last night, her second short night in a row. Most of the week was close to 7 hours.', isBars: true, bars: SL.map((h, i) => ({ d: D[i], h: Math.round(h / 8 * 50) + 'px', c: h < 6 ? '#fbbf24' : '#a78bfa' })) };
+    if (/tablet|medicine|meds|dose|pill/.test(s)) return { text: '19 of 20 doses this week. She missed Sunday’s night tablet. I reminded her twice, but she didn’t answer.', isRows: true, rows: [{ k: 'BP tablet, 8 am', v: '7 of 7', c: '#4ade80' }, { k: 'Sugar tablet, 1 pm', v: '7 of 7', c: '#4ade80' }, { k: 'Night tablet, 8:30 pm', v: '5 of 6', c: '#f87171' }] };
+    if (/fever|temp|hot|worse/.test(s)) return { text: '99.8°F at 6:10 pm. Her normal is about 97.9°F. It’s mild, but with the tired voice I’d like a doctor to hear about it.', isLine: true, pts: this.pts([97.9, 98, 97.8, 98.1, 98.2, 98.9, 99.8], 96.8, 100.2, 230, 70, 6) };
+    if (/doctor|book|priya/.test(s)) { this.setState({ booked: true }); return { text: 'Booked. Dr. Priya will call Amma through me at 7:30 pm. I’ll remind Amma at 7:25.' }; }
+    if (/call/.test(s)) return { text: 'Calling Amma on me now. I’ll tell her it’s you.' };
+    if (/why|story|week|watching/.test(s)) return { text: 'Two short nights, then a tired voice and a mild fever. Each on its own is small. Together, they’re why I’m watching her closely.' };
+    if (/how|today|doing|amma/.test(s)) return { text: 'Steady, but tired. She walked 25 minutes, took her tablets and felt warm this evening.', isRows: true, rows: [{ k: 'Sleep', v: '5 h 30 m', c: '#fbbf24' }, { k: 'Medicines', v: '3 of 3 today', c: '#4ade80' }, { k: 'Temperature', v: '99.8°F', c: '#fbbf24' }] };
+    return { text: 'I can tell you about her sleep, tablets, temperature or mood. I can also log a reading for you.' };
+  }
+  sugList() { return ['How’s Amma today?', 'How did she sleep?', 'Did she take her tablets?', 'Is the fever getting worse?', 'Log BP 128/82', 'Book a doctor’s call']; }
+  ask(q) {
+    this.prime();
+    const S = this.sugList(), text = (q || this.state.input || S[this.state.qi % S.length]).trim();
+    if (!text || this.state.voice === 'listening' || this.state.voice === 'thinking') return;
+    this.timers.forEach(clearTimeout); this.timers = [];
+    this.setState(st => ({ talk: true, device: false, logOpen: false, voice: 'listening', input: '', qi: st.qi + 1 }));
+    this.later(() => this.setState(st => ({ voice: 'thinking', msgs: st.msgs.concat([{ id: Date.now(), me: true, text }]) })), 1300);
+    this.later(() => { const r = this.reply(text); this.setState(st => ({ msgs: st.msgs.concat([Object.assign({ id: Date.now() + 1, me: false }, r)]) })); this.say(r.text); }, 2200);
+  }
+  types() {
+    return {
+      bp: { label: 'BP', g: 'BP', c: '#67e8f9', unit: 'mmHg', ph: '130/80', kind: 'vital', title: 'BP' },
+      sugar: { label: 'Sugar', g: 'mg', c: '#67e8f9', unit: 'mg/dL', ph: '110', kind: 'vital', title: 'Sugar' },
+      temp: { label: 'Temperature', g: '°F', c: '#fbbf24', unit: '°F', ph: '98.6', kind: 'vital', title: 'Temperature' },
+      weight: { label: 'Weight', g: 'kg', c: '#67e8f9', unit: 'kg', ph: '62', kind: 'vital', title: 'Weight' },
+      spo2: { label: 'Oxygen', g: 'O₂', c: '#67e8f9', unit: '%', ph: '97', kind: 'vital', title: 'Oxygen' },
+      med: { label: 'Medicine', g: 'Rx', c: '#4ade80', unit: '', ph: 'Which tablet?', kind: 'med', title: 'Medicine' },
+      sym: { label: 'Symptom', g: '!', c: '#fbbf24', unit: '', ph: 'e.g. Knee pain', kind: 'sym', title: 'Symptom' },
+      note: { label: 'Note', g: '✎', c: '#e2e8f0', unit: '', ph: 'What happened?', kind: 'note', title: 'Note' }
+    };
+  }
+  renderVals() {
+    const s = this.state, TY = this.types();
+    const TB = [['home', 'Home'], ['journal', 'Journal'], ['insights', 'Insights']];
+    const tabs = TB.map(([k, label]) => ({ label, isHome: k === 'home', isJournal: k === 'journal', isInsights: k === 'insights', cur: s.tab === k ? 'page' : 'false', bg: s.tab === k ? '#f4f3f8' : 'transparent', fg: s.tab === k ? '#0b0b12' : '#c9c7d6', fw: s.tab === k ? 600 : 500, pick: () => this.setState({ tab: k, logOpen: false }) }));
+    const EY = { idle: ['22px', '11px', '0 0 11px 11px', '2px'], listening: ['18px', '24px', '50%', '0px'], thinking: ['18px', '18px', '50%', '-5px'], speaking: ['22px', '11px', '11px 11px 0 0', '-2px'] }[s.voice];
+    const KC = { med: '#4ade80', vital: '#67e8f9', chk: '#a78bfa', walk: '#bef264', sym: '#fbbf24', note: '#e2e8f0' };
+    const glyph = e => e.kind === 'vital' ? (e.title === 'BP' ? 'BP' : e.title === 'Sugar' ? 'mg' : e.title === 'Temperature' ? '°F' : e.title.slice(0, 2)) : { med: 'Rx', chk: 'Hi', walk: '↗', sym: '!', note: '✎' }[e.kind];
+    const RB = [['chk', 7.67, 'Hi', '#a78bfa', '7:40 am', 'Check-in: said she’s fine, sounded tired'], ['med', 8.03, 'Rx', '#4ade80', '8:02 am', 'BP tablet taken'], ['walk', 9.25, '↗', '#bef264', '9:15 am', 'Walk, 25 minutes'], ['lunch', 13, 'Rx', '#4ade80', '1:00 pm', 'Sugar tablet taken, ate less'], ['hot', 18.17, '!', '#fbbf24', '6:10 pm', 'Felt hot, 99.8°F']];
+    const ribbon = RB.map(([id, h, g, c, t, txt]) => ({ g, c, label: t + ', ' + txt, pressed: s.sel === id ? 'true' : 'false', left: ((h - 6) / 16 * 100).toFixed(1) + '%', ring: s.sel === id ? '0 0 0 3px #f4f3f8' : 'none', pick: () => this.setState({ sel: id }) }));
+    const selR = RB.find(r => r[0] === s.sel) || RB[4];
+    const C = 351.86, Q = C / 4, G = 10;
+    const segs = [['Sleep', '5 h 30 m', 0.55, '#fbbf24'], ['Medicines', '3 of 3', 1, '#4ade80'], ['Movement', '1,940 steps', 0.7, '#67e8f9'], ['Mood', 'Tired', 0.6, '#a78bfa']].map(([k, v, f, c], i) => ({ k, v, c, track: (Q - G).toFixed(2) + ' ' + C, da: ((Q - G) * f).toFixed(2) + ' ' + C, off: (-(i * Q)).toFixed(2) }));
+    const today = [['Temperature', '99.8°F', '↑', 'Above her normal', '#fcd34d'], ['BP', '132/84', '✓', 'In her range', '#86efac'], ['Sugar', '118 mg/dL', '✓', 'In range', '#86efac'], ['Sleep', '5 h 30 m', '↓', 'Below usual', '#fcd34d']].map(([label, value, icon, note, c]) => ({ label, value, icon, note, c, aria: label + ' today ' + value + ', ' + note + '. Opens trends.' }));
+    const msgs = s.msgs.map(m => Object.assign({}, m, { who: m.me ? 'You' : 'Buddy', side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#5b3fe0' : 'rgba(255,255,255,0.07)', bd: m.me ? 'transparent' : 'rgba(255,255,255,0.12)', rad: m.me ? '20px 20px 6px 20px' : '20px 20px 20px 6px', isBars: !!m.isBars, isLine: !!m.isLine, isRows: !!m.isRows, isLogged: !!m.isLogged }));
+    const sugs = this.sugList().map(l => ({ label: l, pick: () => this.ask(l) }));
+    const waveBars = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ c: i % 2 ? '#a78bfa' : '#67e8f9', d: (i * 0.09).toFixed(2) + 's' }));
+    const DAYS = [['tue', 'Tue', '1', 'Tuesday 1 December'], ['wed', 'Wed', '2', 'Wednesday 2 December'], ['thu', 'Thu', '3', 'Thursday 3 December'], ['fri', 'Fri', '4', 'Friday 4 December'], ['sat', 'Sat', '5', 'Saturday 5 December'], ['sun', 'Sun', '6', 'Sunday 6 December'], ['mon', 'Mon', '7', 'Today, Monday 7 December']];
+    const flagDay = d => s.entries.some(e => e.d === d && e.st !== 'ok');
+    const dayTabs = DAYS.map(([k, dow, num, full]) => ({ dow, num, aria: full + (flagDay(k) ? ', has something to watch' : ''), pressed: s.day === k ? 'true' : 'false', pick: () => this.setState({ day: k }), bg: s.day === k ? '#f4f3f8' : 'rgba(255,255,255,0.05)', fg: s.day === k ? '#0b0b12' : '#f4f3f8', bd: s.day === k ? '#f4f3f8' : 'rgba(255,255,255,0.14)', dot: flagDay(k) ? '#fbbf24' : 'transparent' }));
+    const F = [['all', 'All'], ['vital', 'Readings'], ['med', 'Medicines'], ['chk', 'Check-ins'], ['sym', 'Symptoms'], ['walk', 'Walks']];
+    const filters = F.map(([k, l]) => ({ label: l, pressed: s.filter === k ? 'true' : 'false', pick: () => this.setState({ filter: k }), bg: s.filter === k ? '#ddd6fe' : 'transparent', fg: s.filter === k ? '#1e1340' : '#dcdae6', bd: s.filter === k ? '#ddd6fe' : 'rgba(255,255,255,0.18)' }));
+    const ST = { ok: '', watch: 'Watch', miss: 'Missed' };
+    const entries = s.entries.filter(e => e.d === s.day && (s.filter === 'all' || e.kind === s.filter)).sort((a, b) => a.t < b.t ? 1 : -1).map(e => { const src = e.edited ? (e.src || 'You') : e.src; const lab = e.st === 'miss' && e.val === 'Missed' ? '' : ST[e.st]; return { title: e.title, val: e.val, t: e.t, src, g: glyph(e), stLabel: lab, c: e.st === 'miss' ? '#f87171' : KC[e.kind] || '#e2e8f0', vc: e.st === 'miss' ? '#fca5a5' : e.st === 'watch' ? '#fcd34d' : '#f4f3f8', aria: e.title + ', ' + e.val + (lab ? ', ' + lab : '') + ', at ' + e.t + ', from ' + src + '. Edit.', open: () => this.setState({ sheet: { mode: 'edit', id: e.id }, dVal: e.val, dTime: e.t }) }; });
+    const SUM = { mon: 'A quieter day. She took her tablets and walked, but felt warm by evening. I’m watching the fever.', sun: 'She slept about 5 hours and missed her night tablet. Bhajans at night lifted her mood.', sat: 'A good day. Temple walk in the morning and a long video call with you.', fri: 'Steady. BP in range and a 30-minute walk.', thu: 'Steady, nothing unusual.', wed: 'Mentioned a knee ache in the morning. It eased by lunch.', tue: 'Good sleep and a morning walk.' };
+    const R = s.range;
+    const T30 = [97.8, 97.9, 98, 97.7, 97.9, 98.1, 97.8, 97.9, 98, 98.2, 97.8, 97.9, 98, 97.9, 97.7, 98, 98.1, 97.9, 97.8, 98, 97.9, 98.1, 97.8, 97.9, 98, 97.8, 98.1, 98.2, 98.9, 99.8];
+    const S30 = [7.1, 6.9, 7.3, 7, 6.8, 7.2, 7.4, 6.9, 7, 6.6, 7.1, 7.3, 6.9, 7, 7.2, 6.8, 7.1, 6.7, 7, 7.4, 6.9, 7.1, 6.8, 7.2, 7, 6.8, 6.5, 6.2, 5, 5.5];
+    const tA = T30.slice(30 - R), sA = S30.slice(30 - R);
+    const avg = sA.reduce((a, b) => a + b, 0) / R, ah = Math.floor(avg), am = Math.round((avg - ah) * 60);
+    const ranges = [[7, '7D', 'Last 7 days'], [30, '30D', 'Last 30 days']].map(([n, l, a]) => ({ label: l, aria: a, pressed: s.range === n ? 'true' : 'false', pick: () => this.setState({ range: n }), bg: s.range === n ? '#f4f3f8' : 'transparent', fg: s.range === n ? '#0b0b12' : '#dcdae6' }));
+    const MG = [['Morning', [1, 1, 1, 1, 1, 1, 1]], ['Afternoon', [1, 1, 1, 1, 1, 2, 1]], ['Night', [1, 1, 1, 1, 1, 0, 3]]];
+    const medGrid = [{ t: '', bg: 'transparent', fg: '#c9c7d6', j: 'flex-start' }].concat(['T', 'W', 'T', 'F', 'S', 'S', 'M'].map(t => ({ t, bg: 'transparent', fg: '#c9c7d6', j: 'center' })));
+    MG.forEach(([lab, row]) => { medGrid.push({ t: lab, bg: 'transparent', fg: '#c9c7d6', j: 'flex-start' }); row.forEach(v => medGrid.push(v === 1 ? { t: '✓', bg: '#4ade80', fg: '#05220f', j: 'center' } : v === 2 ? { t: 'L', bg: '#fbbf24', fg: '#2a1a00', j: 'center' } : v === 0 ? { t: '✕', bg: '#f87171', fg: '#2a0505', j: 'center' } : { t: '·', bg: 'rgba(255,255,255,0.12)', fg: '#f4f3f8', j: 'center' })); });
+    const pairs = [['12 Nov', '#a78bfa'], ['20 Nov', '#a78bfa'], ['27 Nov', 'rgba(255,255,255,0.22)'], ['6 Dec', '#a78bfa'], ['7 Dec', '#a78bfa']].map(([d, c]) => ({ d, c }));
+    const RT = [['chk', '6:30', 'Morning check-in'], ['bp', '8:00', 'BP tablet reminder'], ['sug', '1:00', 'Sugar tablet reminder'], ['night', '8:30', 'Night tablet reminder'], ['bed', '9:30', 'Bedtime wind-down']];
+    const routine = RT.map(([k, t, what]) => { const on = !!s.routine[k]; return { t, what, pressed: on ? 'true' : 'false', track: on ? '#7c5cff' : '#4a4b5c', side: on ? 'flex-end' : 'flex-start', toggle: () => this.setState({ routine: Object.assign({}, s.routine, { [k]: !on }) }) }; });
+    const sh = s.sheet, ty = sh && sh.type ? TY[sh.type] : null, ed = sh && sh.mode === 'edit' ? s.entries.find(e => e.id === sh.id) : null;
+    const TK = Object.keys(TY), logTypes = TK.map((k, i) => Object.assign({}, TY[k], { caps: TY[k].label.toUpperCase(), delay: ((TK.length - 1 - i) * 0.04).toFixed(2) + 's', pick: () => this.setState({ logOpen: false, sheet: { mode: 'add', type: k }, dVal: '', dTime: '19:42' }) }));
+    const nowLine = s.booked ? 'Amma’s resting. Dr. Priya will call her through me at 7:30 pm, and I’ll remind her at 7:25.' : 'Amma’s resting now. She felt warm this evening, 99.8°F. I’d like Dr. Priya to hear about it tonight.';
+    const titles = { home: ['Mon 7 Dec · 7:42 pm', 'Evening, Karthik'], journal: ['Amma’s days', 'Journal'], insights: ['Trends and patterns', 'Insights'] }[s.tab];
+    return {
+      isHome: s.tab === 'home', isJournal: s.tab === 'journal', isInsights: s.tab === 'insights', tabs,
+      pageSub: titles[0], pageTitle: titles[1], deviceAria: 'Buddy device: online, battery 82%. Open device settings',
+      openDevice: () => this.setState({ device: true, logOpen: false }), closeDevice: () => this.setState({ device: false }), deviceOpen: s.device,
+      openTalk: () => this.setState({ talk: true }), closeTalk: () => { try { window.speechSynthesis.cancel(); } catch (e) {} this.timers.forEach(clearTimeout); this.setState({ talk: false, voice: 'idle' }); }, talkOpen: s.talk,
+      goInsights: () => this.setState({ tab: 'insights' }), goJournal: () => this.setState({ talk: false, tab: 'journal', day: 'mon', filter: 'all' }),
+      aura: s.booked ? 'radial-gradient(closest-side, rgba(103,232,249,0.30), rgba(103,232,249,0))' : 'radial-gradient(closest-side, rgba(251,191,36,0.32), rgba(251,191,36,0))',
+      eW: EY[0], eH: EY[1], eR: EY[2], eY: EY[3],
+      voiceDot: s.voice === 'speaking' ? '#67e8f9' : '#fbbf24', voiceLabel: s.voice === 'speaking' ? 'Buddy is speaking' : 'Buddy’s update · just now',
+      nowLine, hearNow: () => { this.prime(); this.say(nowLine); }, micHome: () => this.ask(),
+      booked: s.booked, notBooked: !s.booked,
+      actTag: s.booked ? 'Done' : 'Something to watch', actTitle: s.booked ? 'Dr. Priya calls Amma at 7:30 pm' : 'Let Dr. Priya hear about the fever tonight', actBody: s.booked ? 'I’ll remind Amma at 7:25 and share her last 7 days first.' : 'Amma already said yes to a call. I can set it up for 7:30 pm.',
+      book: () => { this.prime(); this.setState({ booked: true }); this.say('Booked. Dr. Priya calls at 7:30. I’ll remind Amma at 7:25.'); },
+      callAmma: () => this.flash('Calling Amma on Buddy…'), voiceNote: () => this.flash('Recording a voice note for Amma…'),
+      shareReport: () => this.flash('Sent Amma’s 7-day report to Dr. Priya.'), callClinic: () => this.flash('Calling ACKO Clinic, Koramangala…'),
+      toastOn: !!s.toast, toast: s.toast,
+      docStatus: s.booked ? 'Video call today, 7:30 pm' : 'No call booked yet', docDetail: s.booked ? 'Through Buddy. She’ll see the 7-day log first.' : 'Last consult 12 Nov, a routine BP review.', docBg: s.booked ? 'rgba(74,222,128,0.12)' : 'rgba(255,255,255,0.06)', docC: s.booked ? '#86efac' : '#c9c7d6',
+      segs, ribbon, selTime: selR[4], selText: selR[5], today,
+      isListening: s.voice === 'listening', showWave: s.voice === 'listening' || s.voice === 'speaking',
+      faceGlow: s.voice === 'listening' ? 'rgba(103,232,249,0.55)' : s.voice === 'speaking' ? 'rgba(167,139,250,0.6)' : 'rgba(255,210,63,0.18)',
+      talkTitle: { idle: 'Ask me about Amma', listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking' }[s.voice],
+      waveBars, msgs, sugs, input: s.input,
+      setInput: e => this.setState({ input: e.target.value }), submit: e => { e.preventDefault(); this.ask(); }, mic: () => this.ask(),
+      dayTabs, filters, entries, noEntries: entries.length === 0, daySummary: SUM[s.day], dayName: (DAYS.find(d => d[0] === s.day) || DAYS[6])[3],
+      showFab: (s.tab === 'journal' || s.tab === 'home') && !s.talk && !s.device,
+      ranges, rangeWord: R === 7 ? 'weekly' : 'monthly', rStart: R === 7 ? 'Tue' : '8 Nov',
+      story: R === 7 ? 'Amma took 19 of 20 doses and walked most mornings. Two short nights and a mild fever are new, so that’s what I’m watching.' : 'A steady month. Sleep near 7 hours and BP in range, until this week’s dip in sleep and the fever.',
+      askStory: () => this.ask('Why are you watching her this week?'),
+      tempPts: this.pts(tA, 96.6, 100.4, 310, 130, 8), tempNote: R === 7 ? 'Up 1.9°F since Sunday' : 'Steady until this week',
+      tempAria: R === 7 ? 'Temperature over 7 days: steady near 98 degrees, then 98.9 Sunday and 99.8 today, above her normal band of 97.2 to 98.6.' : 'Temperature over 30 days: within her normal band until Sunday, then 99.8 today.',
+      sleepBars: sA.map(h => ({ h: Math.round(h / 8 * 92) + 'px', c: h < 6 ? '#fbbf24' : '#a78bfa' })), sleepAvg: ah + ' h ' + am + ' m', barGap: R === 7 ? '10px' : '3px',
+      sleepAria: R === 7 ? 'Sleep over 7 nights: about 6 to 7 hours until Saturday, then 5 hours Sunday and 5 and a half Monday.' : 'Sleep over 30 nights: about 7 hours most nights, dropping to 5 hours Sunday and 5 and a half Monday.',
+      medGrid, pairs,
+      micLabel: s.mic ? 'Listening' : 'Private', micHint: s.mic ? 'Hears "help" any time' : 'Amma turned it off', micC: s.mic ? '#a5f3fc' : '#fcd34d', micBg: s.mic ? 'rgba(103,232,249,0.10)' : 'rgba(251,191,36,0.12)', micBd: s.mic ? 'rgba(103,232,249,0.35)' : 'rgba(251,191,36,0.4)', micPressed: s.mic ? 'true' : 'false',
+      toggleMic: () => this.setState({ mic: !s.mic }), vol: s.vol + '%', volDown: () => this.setState({ vol: Math.max(0, s.vol - 10) }), volUp: () => this.setState({ vol: Math.min(100, s.vol + 10) }), routine,
+      logOpen: s.logOpen, openLog: () => this.setState({ logOpen: true }), closeLog: () => this.setState({ logOpen: false }),
+      logByVoice: () => this.ask('Log BP 128/82'), logTypes,
+      sheetOpen: !!sh, sheetTitle: !sh ? '' : sh.mode === 'edit' ? 'Edit ' + (ed ? ed.title.toLowerCase() : 'entry') : 'Log ' + ty.label.toLowerCase(),
+      fieldLabel: ty && ty.kind === 'vital' ? 'Reading' : 'Value', fieldPh: ty ? ty.ph : '', fieldUnit: ty ? ty.unit : '',
+      sheetHint: sh && sh.mode === 'edit' ? 'I keep my original note too. Yours shows as edited.' : 'This goes into Amma’s journal and to Dr. Priya.',
+      canDelete: !!(sh && sh.mode === 'edit'), dVal: s.dVal, dTime: s.dTime,
+      setVal: e => this.setState({ dVal: e.target.value }), setTime: e => this.setState({ dTime: e.target.value }),
+      closeSheet: () => this.setState({ sheet: null }),
+      del: () => this.setState(st => ({ entries: st.entries.filter(e => !(sh && e.id === sh.id)), sheet: null })),
+      save: e => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!sh) return;
+        if (sh.mode === 'edit') { this.setState(st => ({ entries: st.entries.map(x => x.id === sh.id ? Object.assign({}, x, { val: st.dVal, t: st.dTime, src: 'Edited by you', edited: true }) : x), sheet: null })); return; }
+        const v = (s.dVal || '').trim();
+        this.addEntry({ kind: ty.kind, title: ty.kind === 'vital' ? ty.title : (v || ty.title), val: ty.kind === 'vital' ? (v ? v + (ty.unit === '°F' || ty.unit === '%' ? ty.unit : '') : '—') : ty.kind === 'med' ? 'Taken' : ty.kind === 'sym' ? 'Watch' : 'Noted', t: s.dTime || '19:42', src: 'You', st: ty.kind === 'sym' ? 'watch' : 'ok' });
+        this.setState({ sheet: null, tab: 'journal', day: 'mon', filter: 'all' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
