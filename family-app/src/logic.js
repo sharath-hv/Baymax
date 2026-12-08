@@ -174,7 +174,6 @@ export default class BuddyLogic extends React.Component {
     const s = this.state, TY = this.types();
     const TB = [['home', 'Home'], ['journal', 'Journal'], ['insights', 'Insights']];
     const tabs = TB.map(([k, label]) => ({ label, isHome: k === 'home', isJournal: k === 'journal', isInsights: k === 'insights', cur: s.tab === k ? 'page' : 'false', bg: s.tab === k ? 'var(--ink)' : 'transparent', fg: s.tab === k ? 'var(--on-ink)' : 'var(--body)', fw: s.tab === k ? 600 : 500, pick: () => this.setState({ tab: k, logOpen: false }) }));
-    const EY = { idle: ['22px', '11px', '0 0 11px 11px', '2px'], listening: ['18px', '24px', '50%', '0px'], thinking: ['18px', '18px', '50%', '-5px'], speaking: ['22px', '11px', '11px 11px 0 0', '-2px'] }[s.voice];
     const KC = { med: 'var(--ok-2)', vital: 'var(--cyan)', chk: 'var(--k-chk)', walk: 'var(--k-walk)', sym: 'var(--warn-3)', note: 'var(--body)' };
     const tint = c => `color-mix(in srgb, ${c} 14%, transparent)`;
     const glyph = e => e.kind === 'vital' ? (e.title === 'BP' ? 'BP' : e.title === 'Sugar' ? 'mg' : e.title === 'Temperature' ? '°C' : e.title.slice(0, 2)) : { med: 'Rx', chk: 'Hi', walk: '↗', sym: '!', note: '✎' }[e.kind];
@@ -238,8 +237,7 @@ export default class BuddyLogic extends React.Component {
       openTalk: () => this.setState({ talk: true }), closeTalk: () => { try { window.speechSynthesis.cancel(); this.rec && this.rec.abort(); } catch (e) {} this.setState({ askBp: false }); this.timers.forEach(clearTimeout); this.setState({ talk: false, voice: 'idle', speakingId: null }); }, talkOpen: s.talk,
       goInsights: () => this.setState({ tab: 'insights' }), goJournal: () => this.setState({ talk: false, tab: 'journal', day: 'mon', filter: 'all' }),
       aura: s.booked ? 'radial-gradient(closest-side, rgba(103,232,249,0.30), rgba(103,232,249,0))' : 'radial-gradient(closest-side, rgba(251,191,36,0.32), rgba(251,191,36,0))',
-      eW: EY[0], eH: EY[1], eR: EY[2], eY: EY[3],
-      voiceDot: s.voice === 'speaking' ? '#67e8f9' : '#ffd23f', voiceLabel: s.voice === 'speaking' ? 'Baymax is speaking' : s.greet ? 'Baymax · ask me below' : 'Baymax’s update · just now',
+      voiceDot: s.voice === 'speaking' ? 'var(--speak-dot)' : 'var(--baymax-dot)', voiceLabel: s.voice === 'speaking' ? 'Baymax is speaking' : s.greet ? 'Baymax · ask me below' : 'Baymax’s update · just now',
       // Tap Baymax: it greets whoever is using the app and asks what they need, as text only (no voice). The question shows in place of the update, then the update returns.
       nowLine: s.greet ? greetLine : nowLine, botLabel: 'Say hi to Baymax',
       greet: () => { clearTimeout(this.greetT); this.setState({ greet: true }); this.greetT = setTimeout(() => this.setState({ greet: false }), 9000); }, micHome: () => this.hear(),
@@ -255,7 +253,6 @@ export default class BuddyLogic extends React.Component {
       docKey: s.booked ? 'Next call' : 'Last consult', docStatus: s.booked ? 'Today, 7:30\u00a0pm, through Baymax' : '12 Nov, routine BP review', docBg: s.booked ? 'rgba(74,222,128,0.12)' : 'var(--w-006)', docC: s.booked ? 'var(--ok-2)' : 'var(--text-3)',
       segs, soFar, ribbon, glance: [today[0], soFar[0], today[1], today[2], soFar[1], soFar[2], soFar[3]], selTime: selR[4], selText: selR[5], today,
       isListening: s.voice === 'listening', showWave: s.voice === 'listening' || s.voice === 'speaking',
-      faceGlow: s.voice === 'listening' ? 'rgba(103,232,249,0.55)' : s.voice === 'speaking' ? 'rgba(255,210,63,0.32)' : 'rgba(255,210,63,0.18)',
       talkTitle: { idle: y('Ask me anything', 'Ask me about Amma'), listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking' }[s.voice],
       waveBars, msgs, sugs, input: s.input,
       setInput: e => this.setState({ input: e.target.value }), submit: e => { e.preventDefault(); this.ask(); }, mic: () => this.hear(),

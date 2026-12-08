@@ -83,11 +83,17 @@ h1, h2, h3 { line-height: 1.25 }
 .bot-canvas { position: absolute; inset: -22%; width: 144%; height: 144%; display: block; pointer-events: none; opacity: 0; transition: opacity .5s ease }
 .bot-btn[data-ready="true"] .bot-canvas { opacity: 1 }
 /* Light theme backdrop: a soft white spotlight with a faint aurora tint, so the black device sits in light */
-.bot-stage { display: none; position: absolute; inset: -14%; border-radius: 50%; pointer-events: none }
-[data-theme="light"] .bot-stage {
-  display: block;
+/* Dark theme backdrop: a faint lift behind the black body plus a teal glow from Baymax's eyes, so it doesn't sink into the night */
+.bot-stage {
+  position: absolute; inset: -14%; border-radius: 50%; pointer-events: none;
   background:
-    radial-gradient(closest-side, rgba(255,255,255,0) 58%, rgba(124,92,255,0.10) 70%, rgba(56,189,248,0.09) 80%, rgba(56,189,248,0) 100%),
+    radial-gradient(closest-side at 50% 44%, rgba(52,214,240,0.17) 0%, rgba(40,150,200,0.08) 45%, rgba(7,8,13,0) 78%),
+    radial-gradient(closest-side at 50% 46%, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 62%);
+}
+.bot-btn .orb-halo { background: radial-gradient(closest-side, rgba(52,214,240,0.20), rgba(56,189,248,0.08) 60%, rgba(7,8,13,0) 100%) }
+[data-theme="light"] .bot-stage {
+  background:
+    radial-gradient(closest-side, rgba(255,255,255,0) 58%, rgba(52,214,240,0.10) 70%, rgba(56,189,248,0.08) 80%, rgba(56,189,248,0) 100%),
     radial-gradient(closest-side at 50% 44%, #ffffff 0%, rgba(255,255,255,0.96) 38%, rgba(240,246,253,0.75) 60%, rgba(240,246,253,0) 76%);
 }
 /* Grounded shadow: a wide soft pool plus a tighter contact core; it shrinks and fades as Baymax floats up */
@@ -95,5 +101,7 @@ h1, h2, h3 { line-height: 1.25 }
 .bot-shadow::before, .bot-shadow::after { content: ""; position: absolute; border-radius: 50% }
 .bot-shadow::before { inset: 0; background: radial-gradient(closest-side, rgba(0,0,0,0.42), rgba(0,0,0,0)); filter: blur(6px) }
 .bot-shadow::after { left: 22%; right: 22%; top: 30%; bottom: 30%; background: radial-gradient(closest-side, rgba(0,0,0,0.55), rgba(0,0,0,0)); filter: blur(3px) }
+/* In the dark the shadow can't show, so the floor catches a little teal light from the screen instead */
+:root:not([data-theme="light"]) .bot-shadow::before { inset: -40% -10%; background: radial-gradient(closest-side, rgba(52,214,240,0.16), rgba(52,214,240,0)); filter: blur(8px) }
 [data-theme="light"] .bot-shadow::before { background: radial-gradient(closest-side, rgba(30,36,60,0.28), rgba(30,36,60,0)) }
 [data-theme="light"] .bot-shadow::after { background: radial-gradient(closest-side, rgba(20,24,40,0.46), rgba(20,24,40,0)) }

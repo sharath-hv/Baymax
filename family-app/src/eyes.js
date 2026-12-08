@@ -294,3 +294,19 @@ export function createEyes({ scale = 2, still = false, start = 'happy' } = {}) {
     look(x, y) { pointer = { x: clamp(x, -1, 1), y: clamp(y, -1, 1) }; pointerUntil = performance.now() + 1200; },
   };
 }
+
+// A still picture of the eyes (calm, centred) inside a round screen, for small avatars.
+// Drawn once and reused, so it never animates.
+let stillPic = null;
+export function eyesPicture() {
+  if (stillPic) return stillPic;
+  const e = createEyes({ scale: 1, still: true, start: 'calm' });
+  const t0 = performance.now();
+  for (let i = 0; i < 60; i++) e.update(t0 + i * 16);
+  const N = 192, c = document.createElement('canvas'); c.width = N; c.height = N;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  x.beginPath(); x.arc(N / 2, N / 2, N / 2, 0, TAU); x.clip();
+  x.drawImage(e.canvas, 20, 0, 240, 240, 0, 0, N, N);
+  stillPic = c.toDataURL('image/png');
+  return stillPic;
+}

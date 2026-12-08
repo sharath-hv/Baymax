@@ -46,7 +46,7 @@ export default function Bot3D({ state = 'idle', calm = false, onClick, label }) 
         // key light from top-left, cool rim from behind so the black body reads on a dark page
         const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-2, 3, 4); scene.add(key);
         const rim = new THREE.DirectionalLight(0x8fdcff, 2.2); rim.position.set(2.5, 1.5, -3); scene.add(rim);
-        const rim2 = new THREE.DirectionalLight(0xb7a4ff, 1.4); rim2.position.set(-3, -1, -2.5); scene.add(rim2);
+        const rim2 = new THREE.DirectionalLight(0x8ad8ee, 1.2); rim2.position.set(-3, -1, -2.5); scene.add(rim2);
 
         const gltf = await new GLTFLoader().loadAsync(MODEL);
         if (dead) { renderer.dispose(); return; }

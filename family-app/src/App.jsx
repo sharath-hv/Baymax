@@ -5,18 +5,13 @@ import BuddyLogic from './logic.js';
 import { sx } from './sx.js';
 import Icon from './icons/Icon.jsx';
 import Bot3D from './Bot3D.jsx';
+import { eyesPicture } from './eyes.js';
 import DoctorPhoto from './DoctorPhoto.jsx';
 
 const FONT = "'Euclid Circular B', system-ui, sans-serif";
 
 const MicIcon = () => <Icon name="mic" />;
 const BackIcon = () => <Icon name="back" />;
-const MiniFace = ({ size = 28, eye = 7 }) => (
-  <span style={sx(`width: ${size}px; height: ${size}px; border-radius: ${size / 2}px; background: #050507; border: 2px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box`)}>
-    <span style={sx(`width: ${eye}px; height: 4px; border-radius: 0 0 4px 4px; background: #ffd23f`)} />
-    <span style={sx(`width: ${eye}px; height: 4px; border-radius: 0 0 4px 4px; background: #ffd23f`)} />
-  </span>
-);
 // Emergency contact card: two soft clay homes on a small plot, a heart floating between them.
 // Built in SVG: isometric faces with gentle gradients, rounded edges and blurred contact shadows. Decorative.
 const NeighbourArt = () => (
@@ -169,11 +164,6 @@ export default class App extends BuddyLogic {
     return <p role="status" style={sx('font-size: 14px; color: var(--ok-3); padding: 12px 16px; border-radius: 14px; background: var(--good-bg); border: 1px solid var(--good-bd)')}>{v.toast}</p>;
   }
 
-  Eyes(v, glow) {
-    const eye = sx(`display: block; width: ${v.eW}; height: ${v.eH}; border-radius: ${v.eR}; background: #ffd23f; ${glow ? 'box-shadow: 0 0 10px rgba(255,210,63,0.8);' : ''} transform: translateY(${v.eY}); animation: blink 5s infinite`);
-    return <><span style={eye} /><span style={eye} /></>;
-  }
-
   Home(v) {
     return (
       <main style={sx(`${page}; gap: 16px`)}>
@@ -191,7 +181,7 @@ export default class App extends BuddyLogic {
           </div>
         </section>
 
-        <div className="home-sheet" style={sx('margin: 16px -20px -184px; padding: 32px 20px 184px; border-radius: 0; background: var(--home-sheet); border-top: 1px solid var(--sheet-bd); box-shadow: var(--sheet-shadow); display: flex; flex-direction: column; gap: 16px')}>
+        <div className="home-sheet" style={sx('margin: 32px -20px -184px; padding: 40px 20px 184px; border-radius: 0; background: var(--home-sheet); border-top: 1px solid var(--sheet-bd); box-shadow: var(--sheet-shadow); display: flex; flex-direction: column; gap: 16px')}>
             <section aria-label="What I suggest" style={sx('display: flex; flex-direction: column; gap: 16px')}>
             <div role="region" aria-label={`Baymax suggests: ${v.actTitle}`} style={sx(`width: 100%; box-sizing: border-box; border-radius: 24px; padding: 24px; background: ${v.actBg}; border: 0.5px solid ${v.actBd}; ${glassFx}`)}>
               <p style={sx(`${eyebrow}; color: ${v.actC}`)}>{v.actTag}</p>
@@ -410,9 +400,7 @@ export default class App extends BuddyLogic {
         <div style={sx('display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 6px; border-radius: 999px; border: 0.5px solid var(--btn2-bd); background: var(--btn2-bg); backdrop-filter: blur(20px) saturate(120%); -webkit-backdrop-filter: blur(20px) saturate(120%); box-shadow: var(--btn2-shadow)')}>
           <span aria-hidden="true" style={sx('position: relative; flex: none; width: 32px; height: 32px')}>
             {state === 'listen' && <span style={sx('position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid #67e8f9; animation: ring 1.6s ease-out infinite')} />}
-            <span style={sx('position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform: scale(0.32); transform-origin: 0 0; border-radius: 50px; background: radial-gradient(circle at 50% 35%, #1b1c24, #050507); border: 7px solid #9a9ca3; display: flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box')}>
-              {this.Eyes(v, false)}
-            </span>
+            <img src={eyesPicture()} alt="" width="32" height="32" style={sx('position: absolute; inset: 0; width: 32px; height: 32px; border-radius: 50%; background: #000; border: 1.5px solid #9a9ca3; box-sizing: border-box; display: block')} />
           </span>
           <span style={sx('display: flex; flex-direction: column; line-height: 1.2')}>
             <h1 style={sx(`font-family: ${FONT}; font-size: 15px; font-weight: 500`)}>Baymax</h1>

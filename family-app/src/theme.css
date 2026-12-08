@@ -9,6 +9,8 @@
   --user-bubble-fg: #eef0f5;
   --user-bubble-bg: rgba(255,255,255,0.12);
   --home-top: transparent;
+  --baymax-dot: #ffd23f;
+  --speak-dot: #67e8f9;
   --chart-amber: #e6c46a;
   --dot-ring: #16171d;
   --marker-bd: #07080d;
@@ -128,7 +130,9 @@
   --tab-on-fg: #1d1d1f;
   --user-bubble-fg: #1d1d1f;
   --user-bubble-bg: #e4e4e7;
-  --home-top: rgba(222,235,247,0.70);
+  --home-top: linear-gradient(180deg, rgba(208,228,246,0.85) 0%, rgba(222,235,247,0.70) 45%, rgba(232,241,249,0.62) 100%);
+  --baymax-dot: #e0a800;
+  --speak-dot: #0891b2;
   --chart-amber: #f2b632;
   --dot-ring: #ffffff;
   --marker-bd: #ffffff;
